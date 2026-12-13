@@ -1,0 +1,20 @@
+name: Sync unzip
+on:
+  push:
+    paths: ["job-board.zip"]
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract sync archive
+        run: |
+          unzip -o job-board.zip
+          rm job-board.zip .github/workflows/sync-unzip.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Sync Hireloom: real PostgreSQL, auth and latest features" || echo "nothing to commit"
+          git push
