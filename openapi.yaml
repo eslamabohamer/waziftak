@@ -1,0 +1,322 @@
+openapi: 3.0.3
+info:
+  title: Hireloom Job Board API
+  version: 1.0.0
+  description: 'Node.js serverless API for the Hireloom job board. Demo deployment
+    serves fictional seed data; production connects PostgreSQL via DATABASE_URL (see
+    db/schema.sql). Roles: admin, company, seeker (RBAC enforced server-side).'
+servers:
+- url: /
+  description: Same origin (Vercel)
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Token from POST /api/auth/login
+paths:
+  /api/jobs:
+    get:
+      summary: List/search open jobs
+      responses:
+        '200':
+          description: OK
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden by RBAC
+        '422':
+          description: Validation error
+      x-roles:
+      - guest
+      - seeker
+      - company
+      - admin
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: q
+        in: query
+        schema:
+          type: string
+      - name: category
+        in: query
+        schema:
+          type: string
+      - name: location
+        in: query
+        schema:
+          type: string
+      - name: type
+        in: query
+        schema:
+          type: string
+      - name: remote
+        in: query
+        schema:
+          type: string
+      - name: minSalary
+        in: query
+        schema:
+          type: string
+    post:
+      summary: Post a job (company/admin only)
+      responses:
+        '201':
+          description: OK
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden by RBAC
+        '422':
+          description: Validation error
+      x-roles:
+      - company
+      - admin
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                category:
+                  type: string
+                location:
+                  type: string
+                type:
+                  type: string
+                salaryMin:
+                  type: string
+                salaryMax:
+                  type: string
+                skills:
+                  type: string
+                description:
+                  type: string
+  /api/companies:
+    get:
+      summary: List companies with open-role counts
+      responses:
+        '200':
+          description: OK
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden by RBAC
+        '422':
+          description: Validation error
+      x-roles:
+      - guest
+      - seeker
+      - company
+      - admin
+      security:
+      - bearerAuth: []
+  /api/auth/login:
+    post:
+      summary: Log in, returns bearer token + role
+      responses:
+        '200':
+          description: OK
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden by RBAC
+        '422':
+          description: Validation error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+  /api/auth/register:
+    post:
+      summary: Register as seeker or company
+      responses:
+        '201':
+          description: OK
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden by RBAC
+        '422':
+          description: Validation error
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                password:
+                  type: string
+                role:
+                  type: string
+                company:
+                  type: string
+  /api/applications:
+    get:
+      summary: My applications (seeker)
+      responses:
+        '200':
+          description: OK
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden by RBAC
+        '422':
+          description: Validation error
+      x-roles:
+      - seeker
+      security:
+      - bearerAuth: []
+    post:
+      summary: Apply to a job (seeker only)
+      responses:
+        '201':
+          description: OK
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden by RBAC
+        '422':
+          description: Validation error
+      x-roles:
+      - seeker
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                jobId:
+                  type: string
+                cover:
+                  type: string
+    patch:
+      summary: Move application stage (company/admin)
+      responses:
+        '200':
+          description: OK
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden by RBAC
+        '422':
+          description: Validation error
+      x-roles:
+      - company
+      - admin
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: string
+                stage:
+                  type: string
+  /api/saved:
+    get:
+      summary: My saved jobs (seeker)
+      responses:
+        '200':
+          description: OK
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden by RBAC
+        '422':
+          description: Validation error
+      x-roles:
+      - seeker
+      security:
+      - bearerAuth: []
+    post:
+      summary: Toggle saved job (seeker)
+      responses:
+        '200':
+          description: OK
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden by RBAC
+        '422':
+          description: Validation error
+      x-roles:
+      - seeker
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                jobId:
+                  type: string
+  /api/admin:
+    get:
+      summary: Platform stats + pending jobs (admin only)
+      responses:
+        '200':
+          description: OK
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden by RBAC
+        '422':
+          description: Validation error
+      x-roles:
+      - admin
+      security:
+      - bearerAuth: []
+    patch:
+      summary: 'Moderate a job: approve/close (admin only)'
+      responses:
+        '200':
+          description: OK
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden by RBAC
+        '422':
+          description: Validation error
+      x-roles:
+      - admin
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                jobId:
+                  type: string
+                status:
+                  type: string

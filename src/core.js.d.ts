@@ -1,0 +1,13 @@
+export const STAGES: string[];
+export const PERMISSIONS: Record<string, string[]>;
+export function can(role: string, action: string): boolean;
+export function matchScore(userSkills?: string[], jobSkills?: string[]): number;
+export function missingSkills(userSkills?: string[], jobSkills?: string[]): string[];
+export function filterJobs(jobs: any[], f?: any): any[];
+export function sortJobs(jobs: any[], sort?: string, skills?: string[]): any[];
+export function alertMatches(jobs: any[], alert: any): any[];
+export function nextStage(stage: string): string;
+export function salaryLabel(j: any): string;
+export function validateAuth(v: any, mode: string): Record<string, string>;
+export function validateJob(j: any): Record<string, string>;
+export function validateApplication(a: any): Record<string, string>;
