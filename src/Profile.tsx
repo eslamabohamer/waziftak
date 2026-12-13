@@ -1,3 +1,5 @@
+'use client';
+
 import { useState } from 'react';
 
 // Account area of the dashboard (profile + password change), extracted

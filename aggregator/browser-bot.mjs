@@ -35,7 +35,7 @@ import { fileURLToPath } from 'node:url';
 import { finalizeJob, stripHtml } from './normalize.mjs';
 import { USER_AGENT } from './sources.mjs';
 import {
-  loadHealth, loadSiteCache, recordSiteResult, rotateSites, saveHealth,
+  assertUsableBody, loadHealth, loadSiteCache, recordSiteResult, rotateSites, saveHealth,
   saveSiteCache, sleep, withRetry, parseRetryAfter,
   breakerAllows, breakerOnFailure, breakerOnSuccess,
 } from './resilience.mjs';
@@ -348,7 +348,7 @@ async function fetchPageHttp(url, { fetchImpl }) {
     redirect: 'follow',
   });
   if (!res.ok) throw httpError(res.status, url, parseRetryAfter(res.headers?.get?.('retry-after')));
-  const html = await res.text();
+  const html = assertUsableBody(res.status, await res.text(), url);
   if (CHALLENGE_RE.test(stripHtml(html).slice(0, 4000))) {
     const err = new Error(`challenge/login wall at ${url} — stopping, no bypass attempted`);
     err.nonRetryable = true;

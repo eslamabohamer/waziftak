@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadRegistry, validateRegistry } from '../aggregator/registry.mjs';
-import { parseGlobalJobsTitle, parseKhamsatRequests, SOURCES } from '../aggregator/sources.mjs';
+import { parseGlobalJobsTitle, parseHnHiringComment, parseKhamsatRequests, SOURCES } from '../aggregator/sources.mjs';
 
 test('registry validates clean with catalog entries', async () => {
   const registry = await loadRegistry();
@@ -71,4 +71,28 @@ test('globaljobs title parser splits role and location', () => {
     { title: 'Director of Operations', location: 'Santiago, Chile' });
   assert.deepEqual(parseGlobalJobsTitle('Programme Officer'),
     { title: 'Programme Officer', location: 'Global' });
+});
+
+test('hackernews Who-is-hiring parser extracts company/role/remote, rejects chatter', () => {
+  const job = parseHnHiringComment({
+    id: 12345,
+    created_at: '2026-12-01T17:00:00Z',
+    text: 'Acme Inc | Senior React Engineer | REMOTE (worldwide) | $150k-$190k<p>We build widgets. Apply: jobs@acme.example</p>',
+  });
+  assert.equal(job.company, 'Acme Inc');
+  assert.equal(job.title, 'Senior React Engineer');
+  assert.equal(job.remote, true);
+  assert.equal(job.source, 'hackernews');
+  assert.equal(job.applyUrl, 'https://news.ycombinator.com/item?id=12345');
+  assert.ok(job.salaryMin > 0 && job.salaryMax >= job.salaryMin);
+  const onsite = parseHnHiringComment({
+    id: 12346, created_at: '2026-12-01T17:00:00Z',
+    text: 'Shepherd (Series B) | ONSITE | San Francisco, CA | Backend Engineer<p>Insurance AI.</p>',
+  });
+  assert.equal(onsite.company, 'Shepherd (Series B)');
+  assert.equal(onsite.title, 'Backend Engineer');
+  assert.equal(onsite.remote, false);
+  assert.equal(parseHnHiringComment({ id: 1, text: 'Great thread, thanks!' }), null);
+  assert.equal(parseHnHiringComment({ id: 2, text: '' }), null);
+  assert.equal(typeof SOURCES.hackernews, 'function');
 });

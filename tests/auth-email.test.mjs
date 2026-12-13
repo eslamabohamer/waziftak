@@ -7,15 +7,15 @@ import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { PGlite } from '@electric-sql/pglite';
-import { __setDbForTests, ensureDb, query } from '../api/_lib.js';
-import { __setMailFetchForTests, mailProviderConfigured } from '../api/_mail.js';
-import { generateAuthToken, hashAuthToken } from '../api/_tokens.js';
-import healthHandler from '../api/health.js';
+import { __setDbForTests, ensureDb, query } from '../server/handlers/_lib.js';
+import { __setMailFetchForTests, mailProviderConfigured } from '../server/handlers/_mail.js';
+import { generateAuthToken, hashAuthToken } from '../server/handlers/_tokens.js';
+import healthHandler from '../server/handlers/health.js';
 import {
   forgotPasswordHandler as forgotHandler, loginHandler, meHandler,
   registerHandler, resendVerificationHandler as resendHandler,
   resetPasswordHandler as resetHandler, verifyEmailHandler as verifyHandler,
-} from '../api/_auth-handlers.js';
+} from '../server/handlers/_auth-handlers.js';
 
 delete process.env.DATABASE_URL;
 delete process.env.POSTGRES_URL;

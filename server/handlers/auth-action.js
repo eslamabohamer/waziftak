@@ -4,12 +4,12 @@
 // former api/auth/*.js functions into this one keeps the deployment under
 // Vercel Hobby's 12-serverless-function limit; the public URLs, methods
 // and response shapes are unchanged (logic lives in ../_auth-handlers.js).
-import { send } from '../_lib.js';
+import { send } from './_lib.js';
 import {
   changePasswordHandler, forgotPasswordHandler, loginHandler,
   logoutHandler, meHandler, registerHandler, resendVerificationHandler,
   resetPasswordHandler, verifyEmailHandler,
-} from '../_auth-handlers.js';
+} from './_auth-handlers.js';
 
 const HANDLERS = {
   login: loginHandler,

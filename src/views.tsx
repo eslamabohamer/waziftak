@@ -1,3 +1,5 @@
+'use client';
+
 // Presentational views extracted from App.tsx (job cards/detail, auth,
 // dashboard, alerts, post-job, API docs) so each source file stays small
 // enough to upload through the Vercel connector's per-file limit.
@@ -54,7 +56,8 @@ export function JobCard({ job, companies, skills, saved, applied, withdrawn, onO
       <p className="salary">{salaryLabel(job, lang)} <span>· {lang === 'ar'
         ? ({ 'Full-time': 'دوام كامل', 'Part-time': 'دوام جزئي', Contract: 'عقد', Internship: 'تدريب' } as any)[job.type] || job.type
         : job.type}</span></p>
-      <ul className="chips small">{job.skills.map((s: string) => <li key={s} className={skills.map((x: string) => x.toLowerCase()).includes(s.toLowerCase()) ? 'hit' : ''}>{s}</li>)}</ul>
+      <ul className="chips small">{job.skills.slice(0, 6).map((s: string) => <li key={s} className={skills.map((x: string) => x.toLowerCase()).includes(s.toLowerCase()) ? 'hit' : ''}>{s}</li>)}
+        {job.skills.length > 6 && <li aria-label={`${job.skills.length - 6} more skills`}>+{job.skills.length - 6}</li>}</ul>
       <p className="meta">{job.postedDaysAgo === 0 ? tt.postedToday : tt.postedAgo(job.postedDaysAgo)} · <bdi>{job.applicants}</bdi> {tt.applicants} · {categoryLabel(job.category, lang || 'en')}</p>
       <div className="card-actions">
         <button className="btn solid" onClick={onOpen}>{tt.viewApply}</button>

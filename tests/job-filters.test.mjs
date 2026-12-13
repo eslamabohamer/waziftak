@@ -7,9 +7,9 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
-import { __setDbForTests, ensureDb, query } from '../api/_lib.js';
-import jobsHandler from '../api/jobs.js';
-import { loginHandler } from '../api/_auth-handlers.js';
+import { __setDbForTests, ensureDb, query } from '../server/handlers/_lib.js';
+import jobsHandler from '../server/handlers/jobs.js';
+import { loginHandler } from '../server/handlers/_auth-handlers.js';
 
 delete process.env.DATABASE_URL;
 delete process.env.POSTGRES_URL;

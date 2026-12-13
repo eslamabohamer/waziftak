@@ -12,7 +12,7 @@
 > nothing breaks: the PostgreSQL schema/tables/indexes (`hireloom.*`), the
 > seeded starter-account emails (`*@hireloom.app`), the direct-posting
 > `source='hireloom'` value, browser `localStorage` keys
-> (`hireloom-session-v1`, `hireloom-lang`, …), the Vercel/package name
+> (`hireloom-session-v1`, `hireloom-lang`, …), the Vercel project name
 > (`hireloom-job-board`), `/api/health`'s `service`/`schema` fields, and the
 > aggregator's systemd unit/user/paths on InstaBox. Everything user-facing
 > (site, SEO, emails, API docs, brand assets) says وظيفتك | Waziftak.
@@ -24,8 +24,8 @@ application is tracked **stage by stage** (Applied → Screening → Interview �
 Offer → Hired) instead of disappearing into silence.
 
 All product data — accounts, companies, jobs, saved roles, applications,
-alerts — lives in **PostgreSQL** (schema `hireloom`) behind the Node.js
-serverless API in [`api/`](api/). The browser keeps only the session token
+alerts — lives in **PostgreSQL** (schema `hireloom`) behind the Next.js Route Handlers in [`app/api/`](app/api/) (logic in
+[`server/handlers/`](server/handlers/)). The browser keeps only the session token
 and the compare selection in `localStorage`; everything else is server-side
 and follows the user across devices and browsers.
 
@@ -244,11 +244,23 @@ scheduling, resume analysis, skill assessments and verified-company badges.
 
 ## Tech stack
 
-- **Frontend:** React 18 + TypeScript + Vite, custom design system (no UI kit),
-  responsive, WCAG-AA-conscious contrast, labelled forms, visible focus,
-  skip link, reduced-motion support, SEO/Open Graph meta.
-- **Backend:** Node.js serverless functions in [`api/`](api/) (Vercel),
-  JWT bearer auth, server-side RBAC + validation.
+- **Frontend:** **Next.js 16 (App Router) + React 19 + TypeScript +
+  Tailwind CSS 4**, Arabic-first RTL with English toggle, Cairo font via
+  `next/font`, organized design system (tokens + reusable components in
+  [`components/ui.tsx`](components/ui.tsx) + `app/globals.css`), responsive
+  mobile-first, WCAG-AA-conscious contrast, labelled forms, visible focus,
+  skip link, reduced-motion support, skeleton/empty/error states.
+  Migrated from Vite on 2026-12-13 with every feature preserved.
+- **SEO/SSR:** server-rendered home shell, SSR job pages (`/jobs/[id]`,
+  JobPosting JSON-LD) and company pages (`/companies/[id]`) with
+  `generateMetadata`, dynamic `sitemap.xml` (jobs + companies) and
+  `robots.txt`, Open Graph/Twitter cards, canonical on
+  `waziftak-jobs.vercel.app`.
+- **Backend:** Next.js Route Handlers in [`app/api/`](app/api/) wrapping the
+  proven handlers in [`server/handlers/`](server/handlers/) through
+  [`server/adapter.ts`](server/adapter.ts) — same public `/api/*` URLs,
+  methods and response shapes (ingest/bot untouched). JWT sessions
+  (scrypt passwords), server-side RBAC + validation.
 - **Database:** PostgreSQL via `DATABASE_URL` (Neon in production), accessed
   with the `pg` driver. All tables live in a dedicated **`hireloom` schema**
   so the database can be shared with other projects. The schema and starter
@@ -320,10 +332,10 @@ terms verification below.
 |---|---|
 | **Browser bot (primary, every 30 min)** | NoDesk, Authentic Jobs, VueJobs, Elixir Jobs, Jobspresso, Django Jobs, Python Job Board — each its own ingest source `browser-<site>` |
 | Telegram public channels (light tier, every 2 min) | `arabengjob` (وظايف مهندسين), `arabonlinework` (فرص عمل عن بعد), `remotejobsarab` (وظائف عن بعد), `remotejobss`, `RemoteJobs`, `wazayefegypt` |
-| Public APIs (auxiliary) | RemoteOK, Remotive, Arbeitnow, Jobicy, Himalayas, Working Nomads |
+| Public APIs (auxiliary) | RemoteOK, Remotive, Arbeitnow, Jobicy, Himalayas, Working Nomads, **Hacker News** monthly “Ask HN: Who is hiring?” via the public Algolia HN API (193 postings on first fetch, snippet + link back to the HN comment) |
 | Public RSS (auxiliary) | We Work Remotely, Jobspresso, CryptoJobsList, **مستقل Mostaql** (official `mostaql.com/rss`, Arabic freelance projects, snippet + link back) |
 | Public list page (cautious) | **خمسات Khamsat** `/community/requests` — one request/hour, title + link only (see audit below) |
-| ATS boards (config companies) | Greenhouse (24 companies incl. Stripe, Airbnb, Figma, Vercel, Cloudflare, Databricks…; fetched with `content=true` so full descriptions feed skill extraction, stated pay-range parsing and search), Ashby (11 incl. OpenAI, Notion, Ramp, Linear, Supabase…), Lever (Palantir), SmartRecruiters (LVMH), Workable (6). ATS department/team names are categories, never skills; skills come from the description text, and an explicit `$A — $B` pay range in the posting becomes the salary band when the feed carries none |
+| ATS boards (config companies) | Greenhouse (24 companies incl. Stripe, Airbnb, Figma, Vercel, Cloudflare, Databricks…; fetched with `content=true` so full descriptions feed skill extraction, stated pay-range parsing and search), Ashby (11 incl. OpenAI, Notion, Ramp, Linear, Supabase…), Lever (Palantir), SmartRecruiters (LVMH). Workable is **disabled** (2026-12-13): its public widget API now returns an empty jobs array for every probed account, so the source only produced false “ok, 0 jobs” health; the fetcher stays for an approved API key. ATS department/team names are categories, never skills; skills come from the description text, and an explicit `$A — $B` pay range in the posting becomes the salary band when the feed carries none |
 
 ### Browser bot audit (live verification, 2026-12-13)
 
@@ -422,6 +434,11 @@ checked in later batches.
 - **Retries:** exponential backoff + jitter (browser sites, API/RSS
   fetches, ingest posts), honouring `Retry-After`; never retried on
   robots disallow, CAPTCHA/login wall, or 401/403 — we stop and report.
+- **Empty-body guard:** an HTTP 202 or zero-byte “success” (seen live from
+  Khamsat/Mostaql toward the InstaBox egress IP — a bot wall with no
+  challenge page) is a loud source failure recorded in health, never a
+  zero-job success; combined with the ingest empty-complete guard it can
+  no longer expire a source’s real listings. No bypass is attempted.
 - **Circuit breaker per source/site:** after 3 consecutive failures the
   breaker opens (30m cooldown, doubling to 6h), the site is not touched
   and its cache is served; after cooldown a single half-open probe
@@ -567,17 +584,19 @@ comparison above; shipped items are in Features. Next, in order:
 ## Project structure
 
 ```
-src/        React + TypeScript UI (App.tsx, Profile.tsx account area,
-            data.ts types, core.js pure logic)
-api/        Node.js serverless functions (health, jobs, companies,
-            applications, saved, alerts, admin, notifications, and one
-            dynamic auth/[action].js dispatching login / logout / me /
-            register / verify-email / forgot-password / reset-password /
-            resend-verification / change-password — consolidated to stay
-            within Vercel Hobby's 12-function limit)
-            + _auth-handlers.js (the nine auth endpoint handlers)
-            + _lib.js (PostgreSQL, JWT, RBAC) + _mail.js (Resend/outbox)
-            + _tokens.js (hashed single-use email tokens) + _seed.js
+app/        Next.js App Router: layout (metadata/OG/Cairo font), home,
+            jobs/[id] + companies/[id] SSR pages, sitemap.ts, robots.ts,
+            globals.css (Tailwind + design system), api/ Route Handlers
+components/ Reusable design-system primitives (Badge/Card/SectionHeading…)
+src/        Interactive board UI (App.tsx, views.tsx, Profile.tsx,
+            i18n.ts Arabic/English, data.ts types, core.js pure logic)
+server/     adapter.ts (Next ↔ legacy handler transport), seo-data.ts
+            (SSR reads), handlers/ (health, jobs, companies, applications,
+            saved, alerts, admin, notifications, events, ingest,
+            auth-action dispatcher, _auth-handlers.js nine auth handlers,
+            _lib.js PostgreSQL/JWT/RBAC, _mail.js, _tokens.js, _seed.js)
+aggregator/ Job aggregation bot (sources, browser bot, daemon) — unchanged
+            by the Next.js migration; runs on InstaBox
 db/         PostgreSQL schema reference (hireloom schema)
 tests/      node:test unit + API integration tests
 scripts/    static verification

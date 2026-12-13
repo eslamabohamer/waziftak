@@ -19,6 +19,25 @@ export function backoffDelay(attempt, { baseMs = 5000, maxMs = 60000, jitterMs =
   return Math.round(exp + random() * jitterMs);
 }
 
+/**
+ * Guard against "successful" empty responses. Some sites answer datacenter
+ * IPs with HTTP 202 and a zero-byte body (bot wall without a challenge
+ * page); treating that as success parses to zero jobs and — before the
+ * ingest empty-complete guard — expired the source's real listings.
+ * An empty/whitespace body, or any 202, is a failure: recorded in health,
+ * never bypassed, and not retried within the run (the wall will not move
+ * in seconds; the circuit breaker spaces out later probes).
+ */
+export function assertUsableBody(status, text, url) {
+  if (status === 202 || !String(text || '').trim()) {
+    const err = new Error(`empty response body (HTTP ${status}) for ${url} — likely bot wall, stopping, no bypass attempted`);
+    err.status = status;
+    err.nonRetryable = true;
+    throw err;
+  }
+  return text;
+}
+
 /** Parse a Retry-After header (seconds or HTTP date) into ms, or null. */
 export function parseRetryAfter(value, now = Date.now()) {
   if (!value) return null;

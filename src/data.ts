@@ -37,6 +37,7 @@ export const SOURCE_LABELS: Record<string, string> = {
   weworkremotely: 'We Work Remotely', jobspresso: 'Jobspresso',
   workingnomads: 'Working Nomads', cryptojobslist: 'CryptoJobsList',
   mostaql: 'مستقل Mostaql', khamsat: 'خمسات Khamsat', globaljobs: 'GlobalJobs',
+  hackernews: 'Hacker News',
   greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby',
   smartrecruiters: 'SmartRecruiters', workable: 'Workable',
   browser: 'Company site', telegram: 'Telegram', facebook: 'Facebook',

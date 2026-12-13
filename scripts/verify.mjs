@@ -6,16 +6,16 @@ import assert from 'node:assert/strict';
 let checks = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); checks++; };
 
-const html = readFileSync('index.html', 'utf8');
-ok(html.includes('<title>وظيفتك | Waziftak'), 'title present (وظيفتك | Waziftak)');
-ok(html.includes('og:site_name" content="وظيفتك | Waziftak"') && html.includes('Eslam Abuhamer'), 'SEO/OG brand + developer');
-ok(html.includes('name="description"'), 'meta description');
-ok(html.includes('og:title') && html.includes('og:description'), 'Open Graph tags');
+const html = readFileSync('app/layout.tsx', 'utf8');
+ok(html.includes('وظيفتك | Waziftak — وظائف حقيقية على مقاسك'), 'title present (وظيفتك | Waziftak)');
+ok(html.includes("siteName: 'وظيفتك | Waziftak'") && html.includes('Eslam Abuhamer'), 'SEO/OG brand + developer');
+ok(html.includes('description:'), 'meta description');
+ok(html.includes('openGraph:') && html.includes('twitter:'), 'Open Graph + Twitter tags');
 ok(html.includes('lang="ar"') && html.includes('dir="rtl"'), 'Arabic-first html lang/dir');
-ok(html.includes('rel="canonical" href="https://waziftak-jobs.vercel.app/"'), 'canonical on waziftak domain');
+ok(html.includes('https://waziftak-jobs.vercel.app') && html.includes('canonical'), 'canonical on waziftak domain');
 ok(html.includes('/manifest.webmanifest') && html.includes('/favicon.svg'), 'PWA manifest + favicon linked');
-ok(html.includes('name="viewport"'), 'responsive viewport');
-ok(!/demo/i.test(html), 'no demo labelling in index.html');
+ok(html.includes('viewport'), 'responsive viewport');
+ok(!/demo/i.test(html), 'no demo labelling in layout');
 
 // UI source: App.tsx plus extracted views/api/account-area modules.
 const app = readFileSync('src/App.tsx', 'utf8') + readFileSync('src/views.tsx', 'utf8') + readFileSync('src/api.ts', 'utf8') + readFileSync('src/Profile.tsx', 'utf8') + readFileSync('src/i18n.ts', 'utf8');
@@ -63,20 +63,20 @@ ok(core.includes('withdrawApplication') && core.includes('WITHDRAWN_STAGE'), 'co
 ok(core.includes('similarJobs') && core.includes('salaryBenchmark') && core.includes('jobSimilarity'), 'core similar-jobs + salary-benchmark logic present');
 ok(core.includes('toggleCompare') && core.includes('compareRows') && core.includes('COMPARE_MAX') && core.includes('pruneCompare'), 'core compare logic present');
 
-const lib = readFileSync('api/_lib.js', 'utf8');
+const lib = readFileSync('server/handlers/_lib.js', 'utf8');
 ok(lib.includes('CREATE SCHEMA IF NOT EXISTS hireloom'), 'hireloom schema auto-created');
 ok(lib.includes('scrypt') && lib.includes('timingSafeEqual'), 'scrypt password hashing');
 ok(lib.includes("createHmac('sha256'"), 'HS256 JWT signing');
 ok(lib.includes('DATABASE_URL') && lib.includes('JWT_SECRET'), 'env-based config');
 ok(lib.includes('DB_NOT_CONFIGURED'), 'honest 503 without database');
-ok(readFileSync('api/applications.js', 'utf8').includes("action === 'withdraw'"), 'API withdraw endpoint present');
-ok(existsSync('api/health.js') && existsSync('api/alerts.js') && existsSync('api/auth/[action].js') && existsSync('api/_auth-handlers.js') && existsSync('api/notifications.js'),
+ok(readFileSync('server/handlers/applications.js', 'utf8').includes("action === 'withdraw'"), 'API withdraw endpoint present');
+ok(existsSync('server/handlers/health.js') && existsSync('server/handlers/alerts.js') && existsSync('server/handlers/auth-action.js') && existsSync('server/handlers/_auth-handlers.js') && existsSync('server/handlers/notifications.js'),
   'health/alerts/auth-dispatcher/notifications endpoints exist');
 // Vercel Hobby allows at most 12 serverless functions per deployment:
 // every non-underscore file under api/ counts as one.
-const apiFunctions = readdirSync('api', { recursive: true })
-  .filter((f) => String(f).endsWith('.js') && !String(f).split('/').pop().startsWith('_'));
-ok(apiFunctions.length <= 12, `serverless function count ${apiFunctions.length} within Vercel Hobby limit (12)`);
+const apiRoutes = readdirSync('app/api', { recursive: true })
+  .filter((f) => String(f).endsWith('route.ts'));
+ok(apiRoutes.length === 11, `Next.js API route handlers: ${apiRoutes.length} (10 resources + auth dispatcher)`);
 for (const label of ['Notifications', 'Profile', 'Confirm delete?', 'Load more jobs', 'Search applicants', 'Profile completeness']) {
   ok(app.includes(label), `roadmap UI contains: ${label}`);
 }
@@ -89,8 +89,8 @@ for (const label of ['Forgot password?', 'Resend verification email', 'Set a new
 ok(lib.includes('hireloom.auth_tokens') && lib.includes('hireloom.email_outbox')
   && lib.includes('email_verified_at') && lib.includes('token_version'),
   'auth token/outbox/verification tables in migration');
-const authHandlers = readFileSync('api/_auth-handlers.js', 'utf8');
-ok(existsSync('api/_mail.js') && existsSync('api/_tokens.js')
+const authHandlers = readFileSync('server/handlers/_auth-handlers.js', 'utf8');
+ok(existsSync('server/handlers/_mail.js') && existsSync('server/handlers/_tokens.js')
   && ['loginHandler', 'logoutHandler', 'meHandler', 'registerHandler',
     'forgotPasswordHandler', 'resetPasswordHandler', 'verifyEmailHandler',
     'resendVerificationHandler', 'changePasswordHandler'].every((h) => authHandlers.includes(`export const ${h}`)),
@@ -102,10 +102,10 @@ for (const label of ['Change password', 'Current password', 'Confirm new passwor
 ok(authHandlers.includes('Current password is incorrect')
   && authHandlers.includes('token_version = token_version + 1'),
   'change-password: current-password proof + session revocation in handler');
-const mail = readFileSync('api/_mail.js', 'utf8');
+const mail = readFileSync('server/handlers/_mail.js', 'utf8');
 ok(mail.includes('RESEND_API_KEY') && mail.includes('MAIL_FROM') && mail.includes('queued-no-provider'),
   'mailer: Resend only when configured, honest outbox fallback');
-const tokens = readFileSync('api/_tokens.js', 'utf8');
+const tokens = readFileSync('server/handlers/_tokens.js', 'utf8');
 ok(tokens.includes('randomBytes(32)') && tokens.includes("createHash('sha256')"),
   'email tokens: 32 random bytes, SHA-256 hash at rest');
 
@@ -115,13 +115,13 @@ for (const label of ['Companies you follow', 'followed-companies-heading', 'Foll
 }
 ok(lib.includes('hireloom.company_follows') && lib.includes('notifyFollowers')
   && lib.includes('followCompany'), 'company follows table/helper/permission in migration');
-ok(readFileSync('api/companies.js', 'utf8').includes('cannot follow your own company')
-  && readFileSync('api/jobs.js', 'utf8').includes('notifyFollowers'),
+ok(readFileSync('server/handlers/companies.js', 'utf8').includes('cannot follow your own company')
+  && readFileSync('server/handlers/jobs.js', 'utf8').includes('notifyFollowers'),
   'follow endpoints + new-job follower alerts wired');
 ok(readFileSync('db/schema.sql', 'utf8').includes('CREATE TABLE IF NOT EXISTS hireloom.company_follows'),
   'schema has hireloom.company_follows');
 
-const css = readFileSync('src/styles.css', 'utf8');
+const css = readFileSync('app/globals.css', 'utf8');
 ok(css.includes(':focus-visible'), 'visible focus style');
 ok(css.includes('@media (max-width:'), 'mobile responsive breakpoint');
 ok(css.includes('prefers-reduced-motion'), 'reduced-motion support');
@@ -151,11 +151,13 @@ ok(envExample.includes('DATABASE_URL') && envExample.includes('JWT_SECRET'), '.e
 ok(envExample.includes('RESEND_API_KEY') && envExample.includes('MAIL_FROM') && envExample.includes('APP_URL'),
   '.env.example mail provider vars');
 
-for (const f of ['public/robots.txt', 'public/sitemap.xml', 'public/manifest.webmanifest', 'public/favicon.svg', 'public/favicon.ico']) {
+for (const f of ['app/robots.ts', 'app/sitemap.ts', 'public/manifest.webmanifest', 'public/favicon.svg', 'public/favicon.ico']) {
   ok(existsSync(f), `${f} present`);
 }
-ok(readFileSync('public/robots.txt', 'utf8').includes('Sitemap: https://waziftak-jobs.vercel.app/sitemap.xml'),
-  'robots.txt points at sitemap');
+ok(readFileSync('app/robots.ts', 'utf8').includes('https://waziftak-jobs.vercel.app/sitemap.xml'),
+  'robots points at sitemap');
+ok(readFileSync('app/sitemap.ts', 'utf8').includes('/jobs/') && readFileSync('app/sitemap.ts', 'utf8').includes('/companies/'),
+  'dynamic sitemap covers job + company pages');
 ok(app.includes('/api/companies?limit=60') && app.includes('company-directory-q')
   && app.includes('loadCompanyDirectory'), 'company directory search + pagination wired');
 const readme = readFileSync('README.md', 'utf8');
@@ -165,10 +167,23 @@ for (const label of ['admin@hireloom.app', 'company@hireloom.app', 'seeker@hirel
 }
 ok(!/demo data|fictional/i.test(readme), 'README has no demo-data claims');
 
-if (existsSync('dist/index.html')) {
-  const dist = readFileSync('dist/index.html', 'utf8');
-  ok(dist.includes('<title>وظيفتك | Waziftak'), 'built dist has title');
-  ok(existsSync('dist/openapi.json'), 'built dist serves openapi.json');
+// Next.js migration structure
+const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+ok(Boolean(pkg.dependencies.next && pkg.dependencies.react && pkg.devDependencies.tailwindcss),
+  'Next.js + React + Tailwind dependencies');
+ok(!pkg.dependencies.vite && !pkg.devDependencies?.vite, 'Vite removed');
+for (const f of ['app/layout.tsx', 'app/page.tsx', 'app/globals.css', 'app/jobs/[id]/page.tsx',
+  'app/companies/[id]/page.tsx', 'app/not-found.tsx', 'components/ui.tsx',
+  'server/adapter.ts', 'server/seo-data.ts', 'next.config.mjs', 'postcss.config.mjs']) {
+  ok(existsSync(f), `${f} present (Next.js App Router)`);
 }
+ok(readFileSync('app/globals.css', 'utf8').includes('@import "tailwindcss"')
+  && readFileSync('app/globals.css', 'utf8').includes('design system'),
+  'Tailwind + design system in globals.css');
+ok(readFileSync('app/jobs/[id]/page.tsx', 'utf8').includes('JobPosting')
+  && readFileSync('app/jobs/[id]/page.tsx', 'utf8').includes('generateMetadata'),
+  'SSR job page with JobPosting JSON-LD + metadata');
+ok(app.includes('hero-search') && app.includes('skeleton-grid') && app.includes('section-head'),
+  'organized hero search, skeletons and section heads');
 
 console.log(`verify.mjs: ${checks} checks passed`);

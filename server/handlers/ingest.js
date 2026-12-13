@@ -15,7 +15,7 @@ import { body, cleanSkills, ensureDb, handle, hashPassword, newId, query, send, 
 export const INGEST_SOURCES = [
   'remoteok', 'remotive', 'arbeitnow', 'jobicy', 'himalayas',
   'weworkremotely', 'jobspresso', 'workingnomads', 'cryptojobslist',
-  'mostaql', 'khamsat', 'globaljobs',
+  'mostaql', 'khamsat', 'globaljobs', 'hackernews',
   'greenhouse', 'lever', 'ashby', 'smartrecruiters', 'workable', 'browser',
   'telegram', 'facebook',
 ];

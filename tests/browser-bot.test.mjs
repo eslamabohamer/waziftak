@@ -13,7 +13,7 @@ import {
   extractJobsFromHtml, runBrowserSites, siteSourceId,
 } from '../aggregator/browser-bot.mjs';
 import {
-  backoffDelay, withRetry, rotateSites, saveSiteCache, loadSiteCache,
+  assertUsableBody, backoffDelay, withRetry, rotateSites, saveSiteCache, loadSiteCache,
   loadHealth, recordSiteResult, breakerAllows, breakerOnFailure, breakerOnSuccess,
 } from '../aggregator/resilience.mjs';
 import {
@@ -23,9 +23,9 @@ import {
 import { adaptiveIntervalMinutes, dueEntries } from '../aggregator/daemon.mjs';
 import { discoverCandidates } from '../aggregator/discover.mjs';
 import { loadRegistry, validateRegistry } from '../aggregator/registry.mjs';
-import { __setDbForTests, ensureDb, query } from '../api/_lib.js';
-import ingestHandler, { isIngestSource, sanitizeSourceHealth } from '../api/ingest.js';
-import healthHandler from '../api/health.js';
+import { __setDbForTests, ensureDb, query } from '../server/handlers/_lib.js';
+import ingestHandler, { isIngestSource, sanitizeSourceHealth } from '../server/handlers/ingest.js';
+import healthHandler from '../server/handlers/health.js';
 
 const tmp = () => mkdtempSync(path.join(tmpdir(), 'hireloom-bot-'));
 const noSleep = async () => {};
@@ -331,4 +331,16 @@ test('ingest: browser-<site> source, health stored, cross-source dupe skipped', 
   assert.equal(nodesk.health.status, 'ok');
   assert.equal(nodesk.alert, false);
   assert.equal(JSON.stringify(h.json).includes('test-ingest-secret'), false);
+});
+
+test('empty/202 response body is a loud failure, never zero-job success', () => {
+  // khamsat/mostaql answer the InstaBox egress IP with HTTP 202 + 0 bytes;
+  // that must fail the source (health + breaker), not parse to 0 jobs.
+  for (const [status, body] of [[202, ''], [202, '<html>queued</html>'], [200, ''], [200, '  \n ']]) {
+    assert.throws(
+      () => assertUsableBody(status, body, 'https://example.com/feed'),
+      (err) => err.nonRetryable === true && err.status === status && /empty response body/.test(err.message),
+    );
+  }
+  assert.equal(assertUsableBody(200, '<rss>ok</rss>', 'https://example.com/feed'), '<rss>ok</rss>');
 });

@@ -5,11 +5,11 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
-import { __setDbForTests, ensureDb, query } from '../api/_lib.js';
-import { loginHandler, registerHandler } from '../api/_auth-handlers.js';
-import companiesHandler from '../api/companies.js';
-import jobsHandler from '../api/jobs.js';
-import notificationsHandler from '../api/notifications.js';
+import { __setDbForTests, ensureDb, query } from '../server/handlers/_lib.js';
+import { loginHandler, registerHandler } from '../server/handlers/_auth-handlers.js';
+import companiesHandler from '../server/handlers/companies.js';
+import jobsHandler from '../server/handlers/jobs.js';
+import notificationsHandler from '../server/handlers/notifications.js';
 
 delete process.env.DATABASE_URL;
 delete process.env.POSTGRES_URL;

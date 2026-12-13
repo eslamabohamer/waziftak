@@ -8,10 +8,10 @@ import { parseTelegramPreview, jobsFromSocialPost } from '../aggregator/social.m
 import { robotsAllows, extractJobsFromHtml } from '../aggregator/browser-bot.mjs';
 import { loadRegistry, validateRegistry, dueSources } from '../aggregator/registry.mjs';
 import { recommendJobs } from '../src/core.js';
-import { __setDbForTests, ensureDb } from '../api/_lib.js';
-import { loginHandler } from '../api/_auth-handlers.js';
-import eventsHandler from '../api/events.js';
-import jobsHandler from '../api/jobs.js';
+import { __setDbForTests, ensureDb } from '../server/handlers/_lib.js';
+import { loginHandler } from '../server/handlers/_auth-handlers.js';
+import eventsHandler from '../server/handlers/events.js';
+import jobsHandler from '../server/handlers/jobs.js';
 
 delete process.env.DATABASE_URL;
 delete process.env.POSTGRES_URL;

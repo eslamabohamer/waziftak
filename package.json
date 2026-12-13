@@ -1,25 +1,28 @@
 {
   "dependencies": {
+    "next": "^16.5.1",
     "pg": "^8.23.1",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
-  "description": "وظيفتك | Waziftak — a bilingual (Arabic/English) job platform with real PostgreSQL persistence, JWT auth, RBAC, skill matching, job alerts and application tracking (React + TypeScript + Node.js serverless API). Developed by Eslam Abuhamer.",
+  "description": "وظيفتك | Waziftak — Arabic-first smart job platform (Next.js App Router + TypeScript + Tailwind CSS, PostgreSQL, JWT auth, RBAC, aggregator bot). Developed by Eslam Abuhamer.",
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",
-    "@types/react": "^18.3.3",
-    "@types/react-dom": "^18.3.0",
-    "@vitejs/plugin-react": "^4.3.1",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "playwright": "^1.66.0",
-    "typescript": "^5.5.4",
-    "vite": "^5.4.0"
+    "postcss": "^8.5.35",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.5.4"
   },
-  "name": "hireloom-job-board",
+  "name": "waziftak",
   "private": true,
   "scripts": {
-    "build": "tsc -b && vite build",
-    "dev": "vite",
-    "preview": "vite preview",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
     "test": "node --test tests/*.test.mjs && node scripts/verify.mjs",
     "aggregator": "node aggregator/run.mjs",
     "aggregator:dry": "node aggregator/run.mjs --dry-run",
@@ -28,6 +31,6 @@
     "aggregator:discover": "node aggregator/discover.mjs --from-cache"
   },
   "type": "module",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "author": "Eslam Abuhamer (إسلام أبو حمر)"
 }

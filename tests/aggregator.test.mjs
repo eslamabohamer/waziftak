@@ -4,9 +4,9 @@ import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
 import { dedupeJobs, extractSalaryRange, extractSkills, finalizeJob, normalizeCategory, normalizeType, parseSalaryDetailed, parseSalaryText, sanitizeSalaryBand, stripHtml, toMonthly } from '../aggregator/normalize.mjs';
-import { __setDbForTests, ensureDb, query } from '../api/_lib.js';
-import ingestHandler from '../api/ingest.js';
-import jobsHandler from '../api/jobs.js';
+import { __setDbForTests, ensureDb, query } from '../server/handlers/_lib.js';
+import ingestHandler from '../server/handlers/ingest.js';
+import jobsHandler from '../server/handlers/jobs.js';
 
 delete process.env.DATABASE_URL;
 delete process.env.POSTGRES_URL;

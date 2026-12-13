@@ -292,12 +292,13 @@
           "token": "buffer"
         }
       ],
-      "enabled": true,
+      "enabled": false,
       "id": "workable",
       "intervalMinutes": 60,
       "kind": "ats",
       "limit": 6000,
-      "priority": 3
+      "priority": 3,
+      "note": "Disabled 2026-12-13: the public widget API (apply.workable.com/api/v1/widget/accounts/<token>, with and without ?details=true) returns an empty jobs array for every probed account (Hotjar/Typeform/Miro/Buffer/Toggl/Productboard/Doist/GitLab/Canonical/Deel and Egyptian Vezeeta/SWVL/elmenus/MaxAB/Trella/Homzmart/Breadfast/Paymob/Fawry/Bosta) — it no longer serves listings unauthenticated. Fetcher kept; re-enable if Workable restores public widget listings or an approved API key is obtained."
     },
     {
       "$comment": "PRIMARY layer: Playwright bot (HTTP extraction fallback with same selectors) over public listing pages verified live 2026-12-13 for robots.txt allowance + terms not forbidding automated access. Each site is its own ingest source browser-<id> with last-good cache, circuit breaker and health. Deferred sites stay disabled until rendered-DOM selectors are verified on InstaBox.",
@@ -2267,6 +2268,16 @@
       "priority": 3,
       "checkedAt": "2026-12-13",
       "note": "Public RSS https://www.globaljobs.org/jobs/feed.rss advertised in llms.txt; robots Allow: / + AI crawlers welcome; terms silent on scraping (verified 2026-12-13). International/NGO/government roles, snippet + link back."
+    },
+    {
+      "enabled": true,
+      "id": "hackernews",
+      "intervalMinutes": 360,
+      "kind": "api",
+      "limit": 400,
+      "priority": 3,
+      "checkedAt": "2026-12-13",
+      "note": "Hacker News monthly 'Ask HN: Who is hiring?' thread via the public Algolia HN API (hn.algolia.com/api/v1), built for read access; verified live 2026-12-13 (December 2026 thread, 197 pipe-format postings). Snippet + link back to the HN comment; contact/apply via the original post."
     },
     {
       "enabled": false,

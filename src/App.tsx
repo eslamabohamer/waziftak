@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useRef, useState } from 'react';
 import { ALL_SKILLS, CATEGORIES, LOCATIONS, SOURCE_LABELS, STARTER_ACCOUNTS, sourceLabel, TYPES } from './data';
 import type { Alert, AppNotification, Application, Company, Job, Role, User } from './data';
@@ -29,12 +31,13 @@ function loadCompare(): string[] {
 
 
 export default function App() {
-  const [session, setSession] = useState<Session | null>(loadSession);
-  const [lang, setLang] = useState<Lang>(loadLang);
+  const [session, setSession] = useState<Session | null>(null);
+  const [hydrated, setHydrated] = useState(false);
+  const [lang, setLang] = useState<Lang>('ar');
   const t = STRINGS[lang];
   const [userEvents, setUserEvents] = useState<any[]>([]);
   const [trackingEnabled, setTrackingEnabled] = useState(true);
-  const [compare, setCompare] = useState<string[]>(loadCompare);
+  const [compare, setCompare] = useState<string[]>([]);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [directoryCompanies, setDirectoryCompanies] = useState<Company[]>([]);
@@ -70,13 +73,8 @@ export default function App() {
   // Email deep links: /?verify_token=… confirms the address on load,
   // /?reset_token=… opens the reset form. Tokens are stripped from the URL
   // immediately so they do not linger in history or get shared by accident.
-  const [deepLink, setDeepLink] = useState(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      return { verify: params.get('verify_token') || '', reset: params.get('reset_token') || '' };
-    } catch { return { verify: '', reset: '' }; }
-  });
-  const [view, setView] = useState<View>(deepLink.reset ? 'auth' : 'jobs');
+  const [deepLink, setDeepLink] = useState({ verify: '', reset: '' });
+  const [view, setView] = useState<View>('jobs');
   const [authNotice, setAuthNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
   const [resendMsg, setResendMsg] = useState('');
   const [resendBusy, setResendBusy] = useState(false);
@@ -96,13 +94,31 @@ export default function App() {
     setFilters((f) => ({ ...f, ...patch })); setPage(1);
   };
   const clearFilters = () => { setFilters(DEFAULT_FILTERS); setPage(1); };
-  const [savedSearches, setSavedSearches] = useState<any[]>(() => {
-    try { return JSON.parse(localStorage.getItem('hireloom-saved-searches') || '[]'); } catch { return []; }
-  });
+  const [savedSearches, setSavedSearches] = useState<any[]>([]);
   function persistSearches(next: any[]) {
     setSavedSearches(next);
     try { localStorage.setItem('hireloom-saved-searches', JSON.stringify(next)); } catch { /* ignore */ }
   }
+  // Hydration-safe restore: server HTML is Arabic/guest; saved session,
+  // language, compare picks and email deep links load after mount.
+  useEffect(() => {
+    setSession(loadSession());
+    setLang(loadLang());
+    setCompare(loadCompare());
+    try { setSavedSearches(JSON.parse(localStorage.getItem('hireloom-saved-searches') || '[]')); } catch { /* ignore */ }
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const verify = params.get('verify_token') || '';
+      const reset = params.get('reset_token') || '';
+      const q = params.get('q') || '';
+      if (verify || reset) setDeepLink({ verify, reset });
+      if (reset) setView('auth');
+      if (q) setFilters((f) => ({ ...f, query: q }));
+    } catch { /* ignore */ }
+    setHydrated(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const sessionRef = useRef(session);
   sessionRef.current = session;
 
@@ -111,11 +127,12 @@ export default function App() {
   const skills = user?.skills || [];
 
   useEffect(() => {
+    if (!hydrated) return;
     if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
     else localStorage.removeItem(SESSION_KEY);
-  }, [session]);
-  useEffect(() => { localStorage.setItem(COMPARE_KEY, JSON.stringify(compare)); }, [compare]);
-  useEffect(() => { applyLang(lang); }, [lang]);
+  }, [session, hydrated]);
+  useEffect(() => { if (hydrated) localStorage.setItem(COMPARE_KEY, JSON.stringify(compare)); }, [compare, hydrated]);
+  useEffect(() => { if (hydrated) applyLang(lang); }, [lang, hydrated]);
   // Behaviour events (opt-out aware server-side) power recommendations.
   function track(type: string, payload: any = {}) {
     const tok = sessionRef.current?.token;
@@ -203,7 +220,7 @@ export default function App() {
         .catch((e: any) => setAuthNotice({ kind: 'error', text: e.message }));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [deepLink]);
 
   useEffect(() => {
     const seq = ++boardSeq.current;
@@ -568,7 +585,14 @@ export default function App() {
 
       <main id="main">
         {loading && jobs.length === 0 && view !== 'docs' && (
-          <section className="page"><p className="hint" role="status">Loading live jobs…</p></section>
+          <section className="board" aria-busy="true">
+            <p className="sr-only" role="status">{lang === 'ar' ? 'جارٍ تحميل الوظائف الحية…' : 'Loading live jobs…'}</p>
+            <div className="skeleton-grid" aria-hidden="true">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="skeleton"><i /><i /><i /><i /></div>
+              ))}
+            </div>
+          </section>
         )}
 
         {view === 'jobs' && (
@@ -578,6 +602,27 @@ export default function App() {
                 <p className="kicker">{t.kicker}</p>
                 <h1>{t.heroTitleA}<br /><span className="hl">{t.heroTitleB}</span></h1>
                 <p className="lede">{t.heroLede}</p>
+                <form className="hero-search" role="search" onSubmit={(e) => {
+                  e.preventDefault();
+                  document.getElementById('latest-jobs')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}>
+                  <label className="sr-only" htmlFor="hero-q">{t.searchLabel}</label>
+                  <input id="hero-q" type="search" placeholder={t.searchPlaceholder}
+                    value={filters.query}
+                    onChange={(e) => updateFilters({ query: e.target.value })} />
+                  <button type="submit" className="btn">{lang === 'ar' ? 'ابحث' : 'Search'}</button>
+                </form>
+                <div className="hero-quick" aria-label={t.quickPlaces}>
+                  {([['egypt', t.regionEgypt], ['gulf', t.regionGulf],
+                    ['remote-global', t.regionRemote], ['europe', t.regionEurope]] as const).map(([v, label]) => (
+                    <button type="button" key={v} aria-pressed={filters.region === v}
+                      className={filters.region === v ? 'on' : ''}
+                      onClick={() => {
+                        updateFilters({ region: filters.region === v ? '' : v });
+                        document.getElementById('latest-jobs')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      }}>{label}</button>
+                  ))}
+                </div>
                 <div className="hero-stats" aria-label={t.platformStats}>
                   <div><strong>{heroStats.openJobs !== null ? fmt(heroStats.openJobs) : '—'}</strong><span>{t.openRoles}</span></div>
                   <div><strong>{heroStats.companies !== null ? fmt(heroStats.companies) : '—'}</strong><span>{t.companiesCount}</span></div>
@@ -608,8 +653,10 @@ export default function App() {
 
             {user && recommendations.length > 0 && (
               <section className="board home-section" aria-label={t.recommended}>
-                <h2 className="section-title">{t.recommended}</h2>
-                <p className="hint">{t.recommendedHint}</p>
+                <div className="section-head"><div>
+                  <h2 className="section-title">{t.recommended}</h2>
+                  <p className="section-sub">{t.recommendedHint}</p>
+                </div></div>
                 <div className="grid">
                   {recommendations.map(({ job: j, reasons }: any) => (
                     <div key={j.id} className="rec-wrap">
@@ -674,8 +721,13 @@ export default function App() {
                 </div>
               </div>
             </section>
-            <section className="board latest-board" aria-label="Job listings">
-              <h2 className="section-title">{t.latest}</h2>
+            <section className="board latest-board" id="latest-jobs" aria-label="Job listings">
+              <div className="section-head"><div>
+                <h2 className="section-title">{t.latest}</h2>
+                <p className="section-sub">{lang === 'ar'
+                  ? 'فلتر بالمكان والدولة والمدينة والتصنيف والمهارات والراتب والمصدر — كل الفلاتر خادمية وبأعدادها.'
+                  : 'Filter by place, country, city, category, skills, salary and source — all server-side with counts.'}</p>
+              </div></div>
               <div className="filters-head">
                 <button type="button" className="btn ghost filters-toggle" aria-expanded={filtersOpen}
                   aria-controls="job-filters" onClick={() => setFiltersOpen((v) => !v)}>

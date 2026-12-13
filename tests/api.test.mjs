@@ -4,17 +4,17 @@
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
-import { __setDbForTests, ensureDb, hashPassword, query, verifyPassword, verifyToken } from '../api/_lib.js';
-import healthHandler from '../api/health.js';
-import jobsHandler from '../api/jobs.js';
-import { loginHandler, logoutHandler, meHandler, registerHandler } from '../api/_auth-handlers.js';
-import authDispatchHandler from '../api/auth/[action].js';
-import applicationsHandler from '../api/applications.js';
-import savedHandler from '../api/saved.js';
-import alertsHandler from '../api/alerts.js';
-import companiesHandler from '../api/companies.js';
-import adminHandler from '../api/admin.js';
-import notificationsHandler from '../api/notifications.js';
+import { __setDbForTests, ensureDb, hashPassword, query, verifyPassword, verifyToken } from '../server/handlers/_lib.js';
+import healthHandler from '../server/handlers/health.js';
+import jobsHandler from '../server/handlers/jobs.js';
+import { loginHandler, logoutHandler, meHandler, registerHandler } from '../server/handlers/_auth-handlers.js';
+import authDispatchHandler from '../server/handlers/auth-action.js';
+import applicationsHandler from '../server/handlers/applications.js';
+import savedHandler from '../server/handlers/saved.js';
+import alertsHandler from '../server/handlers/alerts.js';
+import companiesHandler from '../server/handlers/companies.js';
+import adminHandler from '../server/handlers/admin.js';
+import notificationsHandler from '../server/handlers/notifications.js';
 
 delete process.env.DATABASE_URL;
 delete process.env.POSTGRES_URL;

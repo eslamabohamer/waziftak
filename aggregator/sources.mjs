@@ -8,7 +8,7 @@
 // with a contact URL, a hard timeout, and a minimum delay between sources.
 import { finalizeJob, parseSalaryText, stripHtml } from './normalize.mjs';
 import { fetchTelegramChannel } from './social.mjs';
-import { breakerAllows, breakerOnFailure, breakerOnSuccess, parseRetryAfter, recordSiteResult, withRetry } from './resilience.mjs';
+import { assertUsableBody, breakerAllows, breakerOnFailure, breakerOnSuccess, parseRetryAfter, recordSiteResult, withRetry } from './resilience.mjs';
 
 export const USER_AGENT = 'WaziftakAggregator/1.0 (+https://hireloom-job-board.vercel.app; job aggregation with attribution, hourly)';
 
@@ -31,7 +31,7 @@ async function fetchText(url, accept) {
       if (Number.isFinite(retryAfterMs)) err.retryAfterMs = retryAfterMs;
       throw err;
     }
-    return res.text();
+    return assertUsableBody(res.status, await res.text(), url);
   }, { retries: 2, baseMs: 2000, maxMs: 30000 });
 }
 const fetchJson = async (url) => JSON.parse(await fetchText(url, 'application/json'));
@@ -473,6 +473,63 @@ async function globaljobs() {
   });
 }
 
+// ---------- Hacker News "Who is hiring?" (Algolia HN API, verified 2026-12-13) ----------
+// Monthly thread by user whoishiring; top-level comments follow the
+// convention "Company | Role | Location | …". The Algolia HN API is a
+// public API built for exactly this kind of read access. We keep a short
+// snippet + link back to the HN comment; applying happens via the contact
+// details in the original post.
+export function parseHnHiringComment(comment) {
+  const text = stripHtml(comment?.text || '').replace(/\s+/g, ' ').trim();
+  if (!text || !comment?.id) return null;
+  // Header is the first paragraph ("Company | Role | …"); the body follows.
+  const head = stripHtml(String(comment.text).split(/<p>/i)[0]).replace(/\s+/g, ' ').trim().slice(0, 240);
+  const parts = head.split('|').map((p) => p.trim()).filter(Boolean);
+  if (parts.length < 2) return null;
+  const [company, ...rest] = parts;
+  if (company.length < 2 || company.length > 80) return null;
+  // Role = segment with a role keyword if any, else first segment that is
+  // not a work-mode/location/salary token ("City, ST" counts as location).
+  const modeRe = /^(remote|onsite|on-site|hybrid|full[- ]?time|part[- ]?time|contract|intern(ship)?)\b/i;
+  const roleRe = /\b(engineer|developer|designer|manager|scientist|analyst|architect|lead|head|director|specialist|consultant|administrator|devops|sre|qa|product|marketing|sales|support|recruiter|writer|editor|founder|intern|cto|ceo|vp)\b/i;
+  const isLocation = (p) => modeRe.test(p) || /^[A-Z][\w .'-]+,\s*[A-Z]{2}\b/.test(p) || /^\$/.test(p);
+  const roleSeg = rest.find((p) => roleRe.test(p) && p.length <= 90)
+    || rest.find((p) => !isLocation(p) && p.length >= 3 && p.length <= 90);
+  const locationSeg = rest.find((p) => /remote|onsite|on-site|hybrid/i.test(p))
+    || rest.find((p) => /,/.test(p) && p.length <= 60);
+  const title = roleSeg || 'وظيفة تقنية';
+  const location = (locationSeg || 'Remote').slice(0, 80);
+  // Only trust salary parsing when an explicit $ amount is in the header.
+  const salary = /\$\s?\d/.test(head) ? parseSalaryText(head) : { salaryMin: null, salaryMax: null };
+  return finalizeJob({
+    source: 'hackernews',
+    externalId: `hn-${comment.id}`,
+    title,
+    company,
+    category: 'Engineering',
+    location,
+    type: /contract/i.test(head) ? 'Contract' : 'Full-time',
+    remote: /remote/i.test(head),
+    salaryMin: salary.salaryMin,
+    salaryMax: salary.salaryMax,
+    skills: [],
+    description: `${text.slice(0, 500)}… — المنشور الأصلي وبيانات التواصل على Hacker News عبر رابط المصدر.`,
+    applyUrl: `https://news.ycombinator.com/item?id=${comment.id}`,
+    publishedAt: comment.created_at || null,
+  });
+}
+
+async function hackernews() {
+  const search = await fetchJson(
+    'https://hn.algolia.com/api/v1/search_by_date?tags=story,author_whoishiring'
+    + '&query=' + encodeURIComponent('Who is hiring') + '&hitsPerPage=5',
+  );
+  const thread = (search.hits || []).find((h) => /^Ask HN: Who is hiring\?/i.test(h.title || ''));
+  if (!thread) throw new Error('hackernews: no current Who is hiring thread found');
+  const item = await fetchJson(`https://hn.algolia.com/api/v1/items/${thread.objectID}`);
+  return (item.children || []).map(parseHnHiringComment).filter(Boolean);
+}
+
 export const SOURCES = {
   remoteok,
   remotive,
@@ -486,6 +543,7 @@ export const SOURCES = {
   mostaql,
   khamsat,
   globaljobs,
+  hackernews,
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
