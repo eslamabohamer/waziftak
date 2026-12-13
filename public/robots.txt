@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://waziftak-jobs.vercel.app/sitemap.xml

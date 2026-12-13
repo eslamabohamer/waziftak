@@ -1,8 +1,8 @@
 openapi: 3.0.3
 info:
-  title: Hireloom API
+  title: وظيفتك | Waziftak API
   version: 2.0.0
-  description: 'PostgreSQL-backed job board API. Auth is a signed HS256 JWT (scrypt-hashed
+  description: 'وظيفتك | Waziftak — bilingual job platform API (Developed by Eslam Abuhamer · تطوير: إسلام أبو حمر). PostgreSQL-backed. Auth is a signed HS256 JWT (scrypt-hashed
     passwords); RBAC (seeker/company/admin) is enforced server-side: guests get 401,
     wrong roles 403. Starter accounts: admin@hireloom.app/Admin123!, company@hireloom.app/Company123!,
     seeker@hireloom.app/Seeker123!.'
@@ -17,7 +17,7 @@ components:
 paths:
   /api/health:
     get:
-      summary: Database connectivity + seed status + mailProviderConfigured (no secrets)
+      summary: Database connectivity + seed status + mailProviderConfigured + per-source aggregator health (sources[], sourceAlerts[]; no secrets)
       x-roles:
       - guest
       - seeker
@@ -94,7 +94,12 @@ paths:
           type: integer
       - name: offset
         in: query
-        description: Page offset
+        description: Page offset (wins over page)
+        schema:
+          type: integer
+      - name: page
+        in: query
+        description: 1-based page (used when offset is absent)
         schema:
           type: integer
     post:
@@ -238,12 +243,43 @@ paths:
       - bearerAuth: []
   /api/companies:
     get:
-      summary: List companies with open-role and follower counts (?following=me lists companies you follow)
+      summary: Searchable, paginated companies list (?q=&limit=&offset=&page=; ?id= one company; ?following=me followed companies)
       x-roles:
       - guest
       - seeker
       - company
       - admin
+      parameters:
+      - name: q
+        in: query
+        description: Search company name, industry or HQ
+        schema:
+          type: string
+      - name: limit
+        in: query
+        description: Page size 1-500 (default 100)
+        schema:
+          type: integer
+      - name: offset
+        in: query
+        description: Page offset (wins over page)
+        schema:
+          type: integer
+      - name: page
+        in: query
+        description: 1-based page when offset is absent
+        schema:
+          type: integer
+      - name: id
+        in: query
+        description: Return one company by id (404 when absent)
+        schema:
+          type: string
+      - name: following
+        in: query
+        description: following=me lists companies the signed-in user follows
+        schema:
+          type: string
       responses:
         '200':
           description: Companies list
@@ -504,6 +540,41 @@ paths:
           description: Guest
         '429':
           description: Too many requests
+      security:
+      - bearerAuth: []
+  /api/auth/change-password:
+    post:
+      summary: Change your password while signed in (current password required; other sessions revoked, fresh token returned; rate-limited like login)
+      x-roles:
+      - seeker
+      - company
+      - admin
+      responses:
+        '200':
+          description: Password changed; body carries a fresh token for this session
+        '401':
+          description: Guest, revoked session, or current password incorrect
+        '409':
+          description: Session superseded by a concurrent password change/reset
+        '422':
+          description: New password too short or same as current
+        '429':
+          description: Too many failed attempts (shared with login)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                currentPassword:
+                  type: string
+                newPassword:
+                  type: string
+                  minLength: 6
+              required:
+              - currentPassword
+              - newPassword
       security:
       - bearerAuth: []
   /api/applications:

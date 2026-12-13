@@ -4,8 +4,10 @@ import {
 
 // Companies + company follows (LinkedIn-style company alerts), kept in this
 // one function to stay within Vercel Hobby's 12-function limit:
-//   GET    /api/companies                  list (open roles, follower count,
+//   GET    /api/companies?q=&limit=&offset= searchable, paginated list
+//                                          (open roles, follower count,
 //                                          `following` for the signed-in viewer)
+//   GET    /api/companies?id=<id>          one company (404 when absent)
 //   GET    /api/companies?following=me     companies the signed-in user follows
 //   POST   /api/companies {companyId}      follow (idempotent)
 //   DELETE /api/companies?companyId=<id>   unfollow (idempotent)
@@ -55,9 +57,39 @@ export default handle(async (req, res) => {
       return send(res, 200, await followsPayload(auth.id));
     }
     const viewer = await authUserChecked(req); // null for guests: following=false
-    const r = await query(
-      `${COMPANY_SELECT} ORDER BY open_roles DESC, c.name ASC`, [viewer?.id || null]);
-    return send(res, 200, { companies: r.rows.map(mapCompany) });
+    const id = String(url.searchParams.get('id') || '').trim();
+    if (id) {
+      const company = await fetchCompany(id, viewer?.id || null);
+      if (!company) return send(res, 404, { error: 'company not found' });
+      return send(res, 200, { company, companies: [company], total: 1, count: 1,
+        limit: 1, offset: 0, page: 1, pages: 1 });
+    }
+    const q = String(url.searchParams.get('q') || '').trim().slice(0, 120);
+    const limit = Math.min(500, Math.max(1,
+      Math.floor(Number(url.searchParams.get('limit') || 100) || 100)));
+    const requestedPage = Math.max(1,
+      Math.floor(Number(url.searchParams.get('page') || 1) || 1));
+    const offset = url.searchParams.has('offset')
+      ? Math.max(0, Math.floor(Number(url.searchParams.get('offset') || 0) || 0))
+      : (requestedPage - 1) * limit;
+    const where = q
+      ? `WHERE c.name ILIKE '%' || $2 || '%' OR c.industry ILIKE '%' || $2 || '%'
+           OR c.hq ILIKE '%' || $2 || '%'`
+      : '';
+    const countWhere = q
+      ? `WHERE c.name ILIKE '%' || $1 || '%' OR c.industry ILIKE '%' || $1 || '%'
+           OR c.hq ILIKE '%' || $1 || '%'`
+      : '';
+    const params = q ? [viewer?.id || null, q] : [viewer?.id || null];
+    const [totalRow, r] = await Promise.all([
+      query(`SELECT COUNT(*) AS total FROM hireloom.companies c ${countWhere}`, q ? [q] : []),
+      query(`${COMPANY_SELECT} ${where}
+             ORDER BY open_roles DESC, c.name ASC LIMIT ${limit} OFFSET ${offset}`, params),
+    ]);
+    const companies = r.rows.map(mapCompany);
+    const total = Number(totalRow.rows[0].total);
+    return send(res, 200, { companies, total, count: companies.length, limit, offset,
+      page: Math.floor(offset / limit) + 1, pages: Math.max(1, Math.ceil(total / limit)) });
   }
 
   if (req.method === 'POST' || req.method === 'DELETE') {

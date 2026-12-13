@@ -7,14 +7,18 @@ let checks = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); checks++; };
 
 const html = readFileSync('index.html', 'utf8');
-ok(/<title>Hireloom/.test(html), 'title present');
+ok(html.includes('<title>وظيفتك | Waziftak'), 'title present (وظيفتك | Waziftak)');
+ok(html.includes('og:site_name" content="وظيفتك | Waziftak"') && html.includes('Eslam Abuhamer'), 'SEO/OG brand + developer');
 ok(html.includes('name="description"'), 'meta description');
 ok(html.includes('og:title') && html.includes('og:description'), 'Open Graph tags');
-ok(html.includes('lang="en"'), 'html lang');
+ok(html.includes('lang="ar"') && html.includes('dir="rtl"'), 'Arabic-first html lang/dir');
+ok(html.includes('rel="canonical" href="https://waziftak-jobs.vercel.app/"'), 'canonical on waziftak domain');
+ok(html.includes('/manifest.webmanifest') && html.includes('/favicon.svg'), 'PWA manifest + favicon linked');
 ok(html.includes('name="viewport"'), 'responsive viewport');
 ok(!/demo/i.test(html), 'no demo labelling in index.html');
 
-const app = readFileSync('src/App.tsx', 'utf8');
+// UI source: App.tsx plus extracted views/api/account-area modules.
+const app = readFileSync('src/App.tsx', 'utf8') + readFileSync('src/views.tsx', 'utf8') + readFileSync('src/api.ts', 'utf8') + readFileSync('src/Profile.tsx', 'utf8') + readFileSync('src/i18n.ts', 'utf8');
 ok((app.match(/aria-label/g) || []).length >= 8, 'aria-labels used');
 ok((app.match(/htmlFor=/g) || []).length >= 12, 'form labels associated');
 ok(app.includes('role="alert"'), 'form errors announced');
@@ -22,6 +26,11 @@ ok(app.includes('aria-pressed'), 'toggle buttons expose pressed state');
 ok(app.includes('Skip to content'), 'skip link');
 ok(!/demo|fictional/i.test(app), 'no demo/fictional labelling in UI');
 ok(app.includes('Starter accounts') && app.includes('STARTER_ACCOUNTS'), 'starter accounts surfaced');
+ok(app.includes('وظيفتك | Waziftak') && app.includes('تطوير: إسلام أبو حمر') && app.includes('Developed by Eslam Abuhamer'),
+  'brand وظيفتك | Waziftak + developer credit in footer/about');
+ok(!/>Hireloom</.test(app) && !app.includes('Hireloom home'), 'no legacy Hireloom brand in UI chrome');
+ok(app.includes('developer-card') && (app.match(/github\.com\/eslamabohamer/g) || []).length >= 3,
+  'developer card on homepage + GitHub link in about/footer');
 for (const label of ['Job alerts', 'My applications', 'Post a job', 'Moderate jobs', 'API documentation', 'Companies hiring']) {
   ok(app.includes(label), `UI contains: ${label}`);
 }
@@ -37,14 +46,17 @@ for (const label of ['Compare jobs side by side', 'Clear comparison', 'compare-h
 // The UI must talk to the real API for every product record.
 for (const endpoint of ['/api/jobs', '/api/companies', '/api/auth/login', '/api/auth/register',
   '/api/auth/logout', '/api/auth/me', '/api/auth/forgot-password', '/api/auth/reset-password',
-  '/api/auth/verify-email', '/api/auth/resend-verification',
+  '/api/auth/verify-email', '/api/auth/resend-verification', '/api/auth/change-password',
   '/api/applications', '/api/saved', '/api/alerts', '/api/admin', '/api/notifications']) {
   ok(app.includes(endpoint), `UI calls ${endpoint}`);
 }
 ok(!app.includes('SEED_JOBS') && !app.includes('DEMO_USERS'), 'no hard-coded seed data in UI');
 const localStorageUses = app.match(/localStorage\.(get|set|remove)Item\(([A-Z_]+)/g) || [];
 ok(localStorageUses.every((u) => u.includes('SESSION_KEY') || u.includes('COMPARE_KEY')),
-  'localStorage only for session + compare preference');
+  'localStorage keys are constants (session/compare); lang + saved searches use literal keys');
+ok(app.includes('hireloom-lang') && app.includes('hireloom-saved-searches') && app.includes("'rtl'"),
+  'i18n: persisted language, saved searches, RTL switch');
+ok(app.includes('/api/events') && app.includes('trackingEnabled'), 'events/privacy wiring present');
 
 const core = readFileSync('src/core.js', 'utf8');
 ok(core.includes('withdrawApplication') && core.includes('WITHDRAWN_STAGE'), 'core withdraw logic present');
@@ -81,8 +93,15 @@ const authHandlers = readFileSync('api/_auth-handlers.js', 'utf8');
 ok(existsSync('api/_mail.js') && existsSync('api/_tokens.js')
   && ['loginHandler', 'logoutHandler', 'meHandler', 'registerHandler',
     'forgotPasswordHandler', 'resetPasswordHandler', 'verifyEmailHandler',
-    'resendVerificationHandler'].every((h) => authHandlers.includes(`export const ${h}`)),
-  'mail/token helpers and all eight auth handlers exist');
+    'resendVerificationHandler', 'changePasswordHandler'].every((h) => authHandlers.includes(`export const ${h}`)),
+  'mail/token helpers and all nine auth handlers exist');
+for (const label of ['Change password', 'Current password', 'Confirm new password',
+  'تغيير كلمة المرور', 'current-password', 'new-password']) {
+  ok(app.includes(label), `change-password UI contains: ${label}`);
+}
+ok(authHandlers.includes('Current password is incorrect')
+  && authHandlers.includes('token_version = token_version + 1'),
+  'change-password: current-password proof + session revocation in handler');
 const mail = readFileSync('api/_mail.js', 'utf8');
 ok(mail.includes('RESEND_API_KEY') && mail.includes('MAIL_FROM') && mail.includes('queued-no-provider'),
   'mailer: Resend only when configured, honest outbox fallback');
@@ -112,7 +131,7 @@ const spec = JSON.parse(readFileSync('public/openapi.json', 'utf8'));
 ok(spec.openapi.startsWith('3.'), 'OpenAPI 3 spec');
 for (const p of ['/api/health', '/api/jobs', '/api/companies', '/api/auth/login', '/api/auth/register',
   '/api/auth/logout', '/api/auth/me', '/api/auth/forgot-password', '/api/auth/reset-password',
-  '/api/auth/verify-email', '/api/auth/resend-verification',
+  '/api/auth/verify-email', '/api/auth/resend-verification', '/api/auth/change-password',
   '/api/applications', '/api/saved', '/api/alerts', '/api/admin', '/api/notifications']) {
   ok(spec.paths[p], `OpenAPI documents ${p}`);
 }
@@ -132,6 +151,13 @@ ok(envExample.includes('DATABASE_URL') && envExample.includes('JWT_SECRET'), '.e
 ok(envExample.includes('RESEND_API_KEY') && envExample.includes('MAIL_FROM') && envExample.includes('APP_URL'),
   '.env.example mail provider vars');
 
+for (const f of ['public/robots.txt', 'public/sitemap.xml', 'public/manifest.webmanifest', 'public/favicon.svg', 'public/favicon.ico']) {
+  ok(existsSync(f), `${f} present`);
+}
+ok(readFileSync('public/robots.txt', 'utf8').includes('Sitemap: https://waziftak-jobs.vercel.app/sitemap.xml'),
+  'robots.txt points at sitemap');
+ok(app.includes('/api/companies?limit=60') && app.includes('company-directory-q')
+  && app.includes('loadCompanyDirectory'), 'company directory search + pagination wired');
 const readme = readFileSync('README.md', 'utf8');
 for (const label of ['admin@hireloom.app', 'company@hireloom.app', 'seeker@hireloom.app', 'PostgreSQL', '/api/health',
   'RESEND_API_KEY', 'MAIL_FROM', 'APP_URL', 'email_outbox', 'queued-no-provider']) {
@@ -141,7 +167,7 @@ ok(!/demo data|fictional/i.test(readme), 'README has no demo-data claims');
 
 if (existsSync('dist/index.html')) {
   const dist = readFileSync('dist/index.html', 'utf8');
-  ok(dist.includes('<title>Hireloom'), 'built dist has title');
+  ok(dist.includes('<title>وظيفتك | Waziftak'), 'built dist has title');
   ok(existsSync('dist/openapi.json'), 'built dist serves openapi.json');
 }
 

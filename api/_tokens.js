@@ -58,14 +58,14 @@ export async function issueAuthToken(user, purpose, req) {
   const name = user.name ? `Hi ${user.name},` : 'Hi,';
   const mail = purpose === 'verify'
     ? {
-      subject: 'Verify your Hireloom email address',
-      text: `${name}\n\nConfirm this email address for your Hireloom account:\n${link}\n\n`
+      subject: 'Verify your Waziftak (وظيفتك) email address',
+      text: `${name}\n\nConfirm this email address for your Waziftak (وظيفتك) account:\n${link}\n\n`
         + 'The link expires in 24 hours and can be used once. '
-        + 'If you did not create a Hireloom account, you can ignore this message.',
+        + 'If you did not create a Waziftak account, you can ignore this message.\n\nDeveloped by Eslam Abuhamer · تطوير: إسلام أبو حمر',
     }
     : {
-      subject: 'Reset your Hireloom password',
-      text: `${name}\n\nReset your Hireloom password:\n${link}\n\n`
+      subject: 'Reset your Waziftak (وظيفتك) password',
+      text: `${name}\n\nReset your Waziftak (وظيفتك) password:\n${link}\n\n`
         + 'The link expires in 1 hour and can be used once. '
         + 'If you did not request this, you can ignore this message — your password stays unchanged.',
     };

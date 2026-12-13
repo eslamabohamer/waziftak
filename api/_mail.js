@@ -1,4 +1,4 @@
-// Outgoing mail for Hireloom (email verification, password reset).
+// Outgoing mail for Waziftak (وظيفتك) (email verification, password reset).
 //
 // Delivery is real only when a provider is configured:
 //   RESEND_API_KEY + MAIL_FROM  -> sent via the Resend HTTP API.

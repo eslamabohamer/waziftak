@@ -14,7 +14,7 @@ export function canWithdraw(application: any, seekerEmail?: string | null): bool
 export function withdrawApplication(applications: any[], applicationId: string, seekerEmail?: string | null): any[];
 export function activeApplicationFor(applications: any[], seekerEmail: string, jobId: string): any | null;
 export function hasWithdrawnFrom(applications: any[], seekerEmail: string, jobId: string): boolean;
-export function salaryLabel(j: any): string;
+export function salaryLabel(j: any, lang?: string): string;
 export function salaryMidpoint(job: any): number | null;
 export function median(values?: number[]): number | null;
 export const SALARY_NEAR_MEDIAN_PCT: number;
@@ -36,3 +36,5 @@ export function compareRows(jobs: any[], skills?: string[]): CompareRow[];
 export function validateAuth(v: any, mode: string): Record<string, string>;
 export function validateJob(j: any): Record<string, string>;
 export function validateApplication(a: any): Record<string, string>;
+export interface Recommendation { job: any; score: number; match: number; reasons: { ar: string; en: string }[] }
+export function recommendJobs(jobs?: any[], profile?: any, events?: any[], followedCompanyIds?: string[], limit?: number): Recommendation[];

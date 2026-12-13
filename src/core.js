@@ -36,7 +36,7 @@ export function filterJobs(jobs, f = {}) {
     if (f.onlyOpen !== false && j.status !== 'open') return false;
     if (q && !`${j.title} ${j.company} ${j.skills.join(' ')} ${j.category}`.toLowerCase().includes(q)) return false;
     if (f.category && f.category !== 'All' && j.category !== f.category) return false;
-    if (f.location && f.location !== 'All' && j.location !== f.location) return false;
+    if (f.location && f.location !== 'All' && !j.location.toLowerCase().includes(String(f.location).toLowerCase())) return false;
     if (f.type && f.type !== 'All' && j.type !== f.type) return false;
     if (f.remoteOnly && !j.remote) return false;
     if (f.minSalary && j.salaryMax < Number(f.minSalary)) return false;
@@ -47,7 +47,7 @@ export function filterJobs(jobs, f = {}) {
 
 export function sortJobs(jobs, sort = 'newest', skills = []) {
   const arr = [...jobs];
-  if (sort === 'salary') arr.sort((a, b) => b.salaryMax - a.salaryMax);
+  if (sort === 'salary' || sort === 'salary_desc') arr.sort((a, b) => (b.salaryMax ?? -1) - (a.salaryMax ?? -1));
   else if (sort === 'match') arr.sort((a, b) => matchScore(skills, b.skills) - matchScore(skills, a.skills));
   else if (sort === 'applicants') arr.sort((a, b) => a.applicants - b.applicants);
   else arr.sort((a, b) => a.postedDaysAgo - b.postedDaysAgo);
@@ -106,8 +106,14 @@ export function hasWithdrawnFrom(applications, seekerEmail, jobId) {
   return applications.some((a) => a.seekerEmail === seekerEmail && a.jobId === jobId && isWithdrawn(a));
 }
 
-export function salaryLabel(j) {
-  return `$${j.salaryMin.toLocaleString()}–$${j.salaryMax.toLocaleString()}/mo`;
+export function salaryLabel(j, lang = 'en') {
+  const min = Number(j?.salaryMin);
+  const max = Number(j?.salaryMax);
+  if (!Number.isFinite(min) || min <= 0) {
+    return lang === 'ar' ? 'الراتب غير معلن' : 'Salary not published';
+  }
+  if (!Number.isFinite(max) || max <= min) return `$${min.toLocaleString()}/mo`;
+  return `$${min.toLocaleString()}–$${max.toLocaleString()}/mo`;
 }
 
 /** Midpoint of a job's published salary band, or null when the band is unusable. */
@@ -336,4 +342,87 @@ export function validateApplication(a) {
   const errors = {};
   if (!a.cover || a.cover.trim().length < 20) errors.cover = 'Tell the company why you fit (20+ characters).';
   return errors;
+}
+
+/**
+ * Personalised recommendations ("مقترح لك"): score = skill match +
+ * behaviour signals (saved/applied/viewed categories, skills, companies,
+ * remote preference, salary band) + followed companies + location fit.
+ * Dismissed and already-applied jobs are excluded. Every result carries
+ * human-readable reasons (Arabic + English) shown on the card.
+ */
+export function recommendJobs(jobs = [], profile = {}, events = [], followedCompanyIds = [], limit = 6) {
+  const skills = profile.skills || [];
+  const appliedIds = new Set(profile.appliedJobIds || []);
+  const dismissedIds = new Set(events.filter((e) => e.type === 'dismiss').map((e) => e.jobId));
+  const followed = new Set(followedCompanyIds);
+  const weights = { apply: 5, save: 4, source_click: 3, view: 1, follow: 4 };
+  const categoryAffinity = new Map();
+  const skillAffinity = new Map();
+  const companyAffinity = new Map();
+  let remoteSignals = 0;
+  let totalSignals = 0;
+  const salaryMids = [];
+  for (const e of events) {
+    const w = weights[e.type] || 0;
+    if (!w) continue;
+    totalSignals += w;
+    if (e.jobCategory) categoryAffinity.set(e.jobCategory, (categoryAffinity.get(e.jobCategory) || 0) + w);
+    for (const s of e.jobSkills || []) {
+      const key = String(s).toLowerCase();
+      skillAffinity.set(key, (skillAffinity.get(key) || 0) + w);
+    }
+    const cid = e.jobCompanyId || e.companyId;
+    if (cid) companyAffinity.set(cid, (companyAffinity.get(cid) || 0) + w);
+    if (e.jobRemote) remoteSignals += w;
+    const mid = salaryMidpoint({ salaryMin: e.meta?.salaryMin, salaryMax: e.meta?.salaryMax });
+    if (mid) salaryMids.push(mid);
+  }
+  const preferredSalary = salaryMids.length
+    ? salaryMids.sort((a, b) => a - b)[Math.floor(salaryMids.length / 2)] : null;
+  const userLocation = String(profile.location || '').toLowerCase();
+
+  return jobs
+    .filter((j) => j.status === 'open' && !appliedIds.has(j.id) && !dismissedIds.has(j.id))
+    .map((job) => {
+      const reasons = [];
+      let score = 0;
+      const match = skills.length ? matchScore(skills, job.skills || []) : 0;
+      score += match * 0.45;
+      const hitSkills = (job.skills || []).filter((s) =>
+        skills.map((x) => x.toLowerCase()).includes(String(s).toLowerCase()));
+      if (hitSkills.length) {
+        reasons.push({ ar: `يناسب مهاراتك في ${hitSkills.slice(0, 3).join('، ')}`, en: `Matches your ${hitSkills.slice(0, 3).join(', ')} skills` });
+      }
+      const catW = categoryAffinity.get(job.category) || 0;
+      if (catW) { score += Math.min(18, catW * 2); reasons.push({ ar: `مهتم بوظائف ${job.category}`, en: `You engage with ${job.category} roles` }); }
+      const skillW = (job.skills || []).reduce((sum, s) => sum + (skillAffinity.get(String(s).toLowerCase()) || 0), 0);
+      if (skillW) score += Math.min(15, skillW);
+      if (followed.has(job.companyId)) {
+        score += 16;
+        reasons.push({ ar: 'شركة تتابعها', en: 'A company you follow' });
+      } else if (companyAffinity.get(job.companyId)) {
+        score += Math.min(10, companyAffinity.get(job.companyId));
+        reasons.push({ ar: 'تفاعلت مع هذه الشركة من قبل', en: 'You engaged with this company before' });
+      }
+      if (job.remote && totalSignals && remoteSignals / totalSignals > 0.5) {
+        score += 8;
+        reasons.push({ ar: 'تفضّل العمل عن بُعد', en: 'You prefer remote work' });
+      }
+      if (userLocation && String(job.location || '').toLowerCase().includes(userLocation)) {
+        score += 8;
+        reasons.push({ ar: 'في موقعك المفضل', en: 'In your preferred location' });
+      }
+      const mid = salaryMidpoint(job);
+      if (preferredSalary && mid && mid >= preferredSalary * 0.85) {
+        score += 7;
+        reasons.push({ ar: 'راتب ضمن نطاقك المعتاد', en: 'Salary in your usual range' });
+      }
+      if (job.featured) score += 3;
+      score += Math.max(0, 5 - (job.postedDaysAgo || 0));
+      if (!reasons.length) reasons.push({ ar: 'وظيفة جديدة قد تناسبك', en: 'A fresh role that may fit you' });
+      return { job, score: Math.round(score), match, reasons: reasons.slice(0, 3) };
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit);
 }

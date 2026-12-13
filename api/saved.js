@@ -4,7 +4,7 @@ async function savedPayload(userId) {
   const r = await query(
     `${JOB_SELECT} JOIN hireloom.saved_jobs s ON s.job_id = j.id
      WHERE s.user_id = $1 ORDER BY s.created_at DESC`, [userId]);
-  const jobs = r.rows.map(mapJob);
+  const jobs = r.rows.map((row) => mapJob(row, { id: userId }));
   return { saved: jobs.map((j) => j.id), jobs };
 }
 

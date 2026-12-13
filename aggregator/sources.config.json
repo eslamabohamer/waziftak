@@ -1,0 +1,2493 @@
+{
+  "$comment": "Waziftak (وظيفتك) aggregator source registry. Browser bot is the PRIMARY layer (public listing pages verified live for robots.txt + terms, see README audit); public APIs/RSS/ATS are auxiliary. Add companies/sites here without code changes.",
+  "defaults": {
+    "delayMs": 1500,
+    "timeoutMs": 30000
+  },
+  "sources": [
+    {
+      "enabled": true,
+      "id": "remoteok",
+      "intervalMinutes": 60,
+      "kind": "api",
+      "limit": 400,
+      "priority": 2
+    },
+    {
+      "enabled": true,
+      "id": "remotive",
+      "intervalMinutes": 60,
+      "kind": "api",
+      "limit": 400,
+      "priority": 2
+    },
+    {
+      "enabled": true,
+      "id": "arbeitnow",
+      "intervalMinutes": 60,
+      "kind": "api",
+      "limit": 400,
+      "priority": 2
+    },
+    {
+      "enabled": true,
+      "id": "jobicy",
+      "intervalMinutes": 60,
+      "kind": "api",
+      "limit": 400,
+      "priority": 2
+    },
+    {
+      "enabled": true,
+      "id": "himalayas",
+      "intervalMinutes": 60,
+      "kind": "api",
+      "limit": 400,
+      "priority": 2
+    },
+    {
+      "enabled": true,
+      "id": "workingnomads",
+      "intervalMinutes": 60,
+      "kind": "api",
+      "limit": 400,
+      "priority": 2
+    },
+    {
+      "enabled": true,
+      "id": "weworkremotely",
+      "intervalMinutes": 60,
+      "kind": "rss",
+      "limit": 400,
+      "priority": 2
+    },
+    {
+      "enabled": true,
+      "id": "jobspresso",
+      "intervalMinutes": 60,
+      "kind": "rss",
+      "limit": 400,
+      "priority": 3
+    },
+    {
+      "enabled": true,
+      "id": "cryptojobslist",
+      "intervalMinutes": 60,
+      "kind": "rss",
+      "limit": 400,
+      "priority": 3
+    },
+    {
+      "companies": [
+        {
+          "name": "Airbnb",
+          "token": "airbnb"
+        },
+        {
+          "name": "Figma",
+          "token": "figma"
+        },
+        {
+          "name": "Vercel",
+          "token": "vercel"
+        },
+        {
+          "name": "Stripe",
+          "token": "stripe"
+        },
+        {
+          "name": "Datadog",
+          "token": "datadog"
+        },
+        {
+          "name": "Coinbase",
+          "token": "coinbase"
+        },
+        {
+          "name": "Instacart",
+          "token": "instacart"
+        },
+        {
+          "name": "Pinterest",
+          "token": "pinterest"
+        },
+        {
+          "name": "Reddit",
+          "token": "reddit"
+        },
+        {
+          "name": "Discord",
+          "token": "discord"
+        },
+        {
+          "name": "Twitch",
+          "token": "twitch"
+        },
+        {
+          "name": "Lyft",
+          "token": "lyft"
+        },
+        {
+          "name": "Dropbox",
+          "token": "dropbox"
+        },
+        {
+          "name": "Asana",
+          "token": "asana"
+        },
+        {
+          "name": "GitLab",
+          "token": "gitlab"
+        },
+        {
+          "name": "Cloudflare",
+          "token": "cloudflare"
+        },
+        {
+          "name": "MongoDB",
+          "token": "mongodb"
+        },
+        {
+          "name": "Databricks",
+          "token": "databricks"
+        },
+        {
+          "name": "Robinhood",
+          "token": "robinhood"
+        },
+        {
+          "name": "Affirm",
+          "token": "affirm"
+        },
+        {
+          "name": "Gusto",
+          "token": "gusto"
+        },
+        {
+          "name": "Airtable",
+          "token": "airtable"
+        },
+        {
+          "name": "Okta",
+          "token": "okta"
+        },
+        {
+          "name": "Twilio",
+          "token": "twilio"
+        }
+      ],
+      "enabled": true,
+      "id": "greenhouse",
+      "intervalMinutes": 30,
+      "kind": "ats",
+      "limit": 6000,
+      "priority": 1
+    },
+    {
+      "companies": [
+        {
+          "name": "Palantir",
+          "token": "palantir"
+        }
+      ],
+      "enabled": true,
+      "id": "lever",
+      "intervalMinutes": 30,
+      "kind": "ats",
+      "limit": 6000,
+      "priority": 2
+    },
+    {
+      "companies": [
+        {
+          "name": "Ramp",
+          "token": "ramp"
+        },
+        {
+          "name": "Linear",
+          "token": "linear"
+        },
+        {
+          "name": "OpenAI",
+          "token": "openai"
+        },
+        {
+          "name": "Notion",
+          "token": "notion"
+        },
+        {
+          "name": "Attio",
+          "token": "attio"
+        },
+        {
+          "name": "PostHog",
+          "token": "posthog"
+        },
+        {
+          "name": "Supabase",
+          "token": "supabase"
+        },
+        {
+          "name": "Clerk",
+          "token": "clerk"
+        },
+        {
+          "name": "Resend",
+          "token": "resend"
+        },
+        {
+          "name": "Zapier",
+          "token": "zapier"
+        },
+        {
+          "name": "Webflow",
+          "token": "webflow"
+        }
+      ],
+      "enabled": true,
+      "id": "ashby",
+      "intervalMinutes": 30,
+      "kind": "ats",
+      "limit": 6000,
+      "priority": 1
+    },
+    {
+      "companies": [
+        {
+          "name": "LVMH",
+          "token": "LVMH"
+        }
+      ],
+      "enabled": true,
+      "id": "smartrecruiters",
+      "intervalMinutes": 60,
+      "kind": "ats",
+      "limit": 6000,
+      "priority": 3
+    },
+    {
+      "companies": [
+        {
+          "name": "Hotjar",
+          "token": "hotjar"
+        },
+        {
+          "name": "Typeform",
+          "token": "typeform"
+        },
+        {
+          "name": "Miro",
+          "token": "miro"
+        },
+        {
+          "name": "Productboard",
+          "token": "productboard"
+        },
+        {
+          "name": "Toggl",
+          "token": "toggl"
+        },
+        {
+          "name": "Buffer",
+          "token": "buffer"
+        }
+      ],
+      "enabled": true,
+      "id": "workable",
+      "intervalMinutes": 60,
+      "kind": "ats",
+      "limit": 6000,
+      "priority": 3
+    },
+    {
+      "$comment": "PRIMARY layer: Playwright bot (HTTP extraction fallback with same selectors) over public listing pages verified live 2026-12-13 for robots.txt allowance + terms not forbidding automated access. Each site is its own ingest source browser-<id> with last-good cache, circuit breaker and health. Deferred sites stay disabled until rendered-DOM selectors are verified on InstaBox.",
+      "enabled": true,
+      "id": "browser",
+      "intervalMinutes": 30,
+      "kind": "browser",
+      "limit": 1000,
+      "priority": 1,
+      "sites": [
+        {
+          "id": "nodesk",
+          "name": "NoDesk",
+          "enabled": true,
+          "url": "https://nodesk.co/remote-jobs/",
+          "maxPages": 1,
+          "delayMs": 4000,
+          "limit": 100,
+          "$comment": "robots Allow:/ Content-Signal search=yes,use=reference; terms: no automated-access prohibition found (live check 2026-12-13).",
+          "selectors": {
+            "item": "li.dt-s.dt-ns",
+            "title": "h2 a",
+            "company": "h3",
+            "location": "h5 a",
+            "link": "h2 a"
+          }
+        },
+        {
+          "id": "authenticjobs",
+          "name": "Authentic Jobs",
+          "enabled": true,
+          "url": "https://authenticjobs.com/jobs/",
+          "maxPages": 1,
+          "delayMs": 4000,
+          "limit": 100,
+          "companyMetaSeparator": "·",
+          "$comment": "robots Allow:/ (only /admin/, /post/edit/ disallowed); terms: no prohibition found.",
+          "selectors": {
+            "item": "li.job-card",
+            "title": ".job-card__headline",
+            "company": ".job-row__meta",
+            "type": ".job-row__when",
+            "salary": ".job-row__pay",
+            "date": "time@datetime",
+            "link": "a.job-card__link"
+          }
+        },
+        {
+          "id": "vuejobs",
+          "name": "VueJobs",
+          "enabled": true,
+          "url": "https://vuejobs.com/jobs",
+          "maxPages": 3,
+          "pageUrlTemplate": "https://vuejobs.com/jobs?page={page}",
+          "delayMs": 4000,
+          "limit": 60,
+          "$comment": "robots disallows only login/account/feed paths, Content-Signal search=yes; terms: no prohibition found.",
+          "selectors": {
+            "item": "a.block",
+            "title": "h3",
+            "company": "span.truncate",
+            "link": "a"
+          }
+        },
+        {
+          "id": "elixirjobs",
+          "name": "Elixir Jobs",
+          "enabled": true,
+          "url": "https://elixirjobs.net/",
+          "maxPages": 2,
+          "pageUrlTemplate": "https://elixirjobs.net/?page={page}",
+          "delayMs": 4000,
+          "limit": 60,
+          "companyMetaSeparator": " - ",
+          "remoteDefault": false,
+          "$comment": "robots disallows only /login /admin; terms: no prohibition found.",
+          "selectors": {
+            "item": "article.group",
+            "title": "h2",
+            "company": "h3",
+            "link": "a"
+          }
+        },
+        {
+          "id": "jobspresso",
+          "name": "Jobspresso",
+          "enabled": true,
+          "url": "https://jobspresso.co/remote-work/",
+          "maxPages": 1,
+          "delayMs": 4000,
+          "limit": 60,
+          "parseAtCompanyFromText": true,
+          "companyFallback": false,
+          "$comment": "robots disallows query URLs (/*?) but allows /remote-work/; page ships a crawler list (.jp-crawl-jobs); terms: no prohibition found. No pagination (query URLs disallowed).",
+          "selectors": {
+            "item": ".jp-crawl-jobs li",
+            "title": "a",
+            "date": "time@datetime",
+            "link": "a"
+          }
+        },
+        {
+          "id": "djangojobs",
+          "name": "Django Jobs",
+          "enabled": true,
+          "url": "https://djangojobs.net/jobs",
+          "maxPages": 2,
+          "pageUrlTemplate": "https://djangojobs.net/jobs?page={page}",
+          "delayMs": 4000,
+          "limit": 60,
+          "remoteDefault": false,
+          "$comment": "robots Allow:/ (api/dashboard/login disallowed); terms: no prohibition found.",
+          "selectors": {
+            "item": "a.job-card",
+            "title": "h3",
+            "company": ".job-card-top span",
+            "location": ".job-meta span",
+            "link": "a"
+          }
+        },
+        {
+          "id": "pythonjobs",
+          "name": "Python Job Board",
+          "enabled": true,
+          "url": "https://www.python.org/jobs/",
+          "maxPages": 1,
+          "delayMs": 4000,
+          "limit": 60,
+          "remoteDefault": false,
+          "$comment": "robots disallows only /~guido/orlijn/ /webstats/ for *; python.org legal: no prohibition found.",
+          "selectors": {
+            "item": ".list-recent-jobs li",
+            "title": ".listing-company-name a",
+            "company": ".listing-company-name",
+            "location": ".listing-location a",
+            "date": "time@datetime",
+            "tags": ".listing-job-type a",
+            "link": ".listing-company-name a"
+          }
+        },
+        {
+          "id": "remoteok",
+          "name": "Remote OK",
+          "enabled": false,
+          "url": "https://remoteok.com/",
+          "maxPages": 1,
+          "delayMs": 4000,
+          "$comment": "DEFERRED: legal allows site/API data use with link-back and robots Content-Signal search=yes,use=reference, but listings are JS-rendered; enable after verifying rendered selectors on InstaBox (Playwright).",
+          "selectors": {
+            "item": ".job",
+            "title": "h2",
+            "link": "a"
+          }
+        },
+        {
+          "id": "justremote",
+          "name": "JustRemote",
+          "enabled": false,
+          "url": "https://justremote.co/remote-jobs",
+          "maxPages": 1,
+          "delayMs": 4000,
+          "$comment": "DEFERRED: robots allows /remote-jobs and terms show no prohibition, but listings are JS-rendered with hashed styled-components classes; verify rendered selectors on InstaBox first.",
+          "selectors": {
+            "item": "a",
+            "title": "h3",
+            "link": "a"
+          }
+        },
+        {
+          "id": "dynamitejobs",
+          "name": "Dynamite Jobs",
+          "enabled": false,
+          "url": "https://dynamitejobs.com/remote-jobs",
+          "maxPages": 1,
+          "delayMs": 4000,
+          "$comment": "DEFERRED: robots allows /remote-jobs (api/ disallowed, respected) and terms show no prohibition, but SPA renders listings client-side; verify on InstaBox first.",
+          "selectors": {
+            "item": "a",
+            "title": "h3",
+            "link": "a"
+          }
+        },
+        {
+          "id": "gitlab",
+          "name": "GitLab Careers",
+          "enabled": false,
+          "url": "https://about.gitlab.com/jobs/",
+          "maxPages": 1,
+          "delayMs": 4000,
+          "companyFallback": true,
+          "$comment": "DEFERRED: robots allows /jobs/, terms show no prohibition, but roles load client-side; verify rendered selectors on InstaBox first.",
+          "selectors": {
+            "item": "a",
+            "title": "h3",
+            "link": "a"
+          }
+        },
+        {
+          "id": "canonical",
+          "name": "Canonical Careers",
+          "enabled": false,
+          "url": "https://canonical.com/careers",
+          "maxPages": 1,
+          "delayMs": 4000,
+          "$comment": "DEFERRED: robots allows /careers (roles.json disallowed, respected), terms show no prohibition, but roles load client-side; verify on InstaBox first.",
+          "selectors": {
+            "item": "a",
+            "title": "h3",
+            "link": "a"
+          }
+        }
+      ],
+      "delayMs": 4000,
+      "retries": 2,
+      "retryBaseMs": 5000,
+      "siteLimit": 200,
+      "cacheMaxAgeHours": 72,
+      "alertAfterFailures": 3,
+      "circuitFailureThreshold": 3,
+      "circuitCooldownMs": 1800000
+    },
+    {
+      "$comment": "Public Telegram job channels via no-login t.me/s/<channel> previews. Add channels here; stale (>60d), non-job and scam posts are rejected by social.mjs.",
+      "id": "telegram",
+      "kind": "social",
+      "enabled": true,
+      "priority": 2,
+      "limit": 400,
+      "intervalMinutes": 2,
+      "channels": [
+        {
+          "username": "arabengjob",
+          "name": "وظايف مهندسين",
+          "enabled": true
+        },
+        {
+          "username": "arabonlinework",
+          "name": "فرص عمل عن بعد",
+          "enabled": true
+        },
+        {
+          "username": "remotejobsarab",
+          "name": "وظائف عن بعد | Remote Jobs",
+          "enabled": true
+        },
+        {
+          "username": "remotejobss",
+          "name": "Remote Jobs",
+          "enabled": true
+        },
+        {
+          "username": "RemoteJobs",
+          "name": "Remote Jobs",
+          "enabled": true
+        },
+        {
+          "username": "wazayefegypt",
+          "name": "Jobs Egypt",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "$comment": "Facebook has no public, terms-compliant job feed (login required; Meta terms forbid automated scraping). Kept disabled: only enable via an official Meta API/feed with permission. Jobs arriving through a permitted feed use source id 'facebook'.",
+      "id": "facebook",
+      "kind": "social",
+      "enabled": false,
+      "priority": 5,
+      "limit": 0,
+      "intervalMinutes": 1440,
+      "channels": []
+    },
+    {
+      "id": "linkedin",
+      "kind": "catalog",
+      "enabled": false,
+      "priority": 9,
+      "limit": 0,
+      "intervalMinutes": 1440,
+      "name": "LinkedIn Jobs (Egypt)",
+      "category": "global-board",
+      "status": "disabled-terms",
+      "url": "https://eg.linkedin.com/jobs/search",
+      "reason": "robots.txt: automated access strictly prohibited without express permission, Disallow:/ for *; User Agreement 8.2 bans scrapers/bots. Lawful route: written whitelist (whitelist-crawl@linkedin.com) or official partnership; employers covered via ATS boards.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "id": "wuzzuf",
+      "kind": "catalog",
+      "enabled": false,
+      "priority": 9,
+      "limit": 0,
+      "intervalMinutes": 1440,
+      "name": "Wuzzuf",
+      "category": "egypt-board",
+      "status": "disabled-terms",
+      "url": "https://wuzzuf.net/jobs/egypt",
+      "reason": "User Agreement clause 1: personal non-commercial use only, redistribution/public/commercial use forbidden; listing page also 403 Cloudflare to explicit bot. Lawful route: BasharSoft partnership/permission (same owner as Forasna).",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "id": "forasna",
+      "kind": "catalog",
+      "enabled": false,
+      "priority": 8,
+      "limit": 0,
+      "intervalMinutes": 1440,
+      "name": "Forasna (فرصنا)",
+      "category": "egypt-board",
+      "status": "needs-permission",
+      "url": "https://forasna.com/",
+      "reason": "robots Allow:/ and no explicit anti-scraping clause found, but homepage returns 403 Cloudflare to explicit bot and no official API/RSS; absence of prohibition is not republication permission. Enable only with BasharSoft permission/allowlist.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "id": "bayt",
+      "kind": "catalog",
+      "enabled": false,
+      "priority": 9,
+      "limit": 0,
+      "intervalMinutes": 1440,
+      "name": "Bayt",
+      "category": "mena-board",
+      "status": "disabled-terms",
+      "url": "https://www.bayt.com/en/egypt/jobs/",
+      "reason": "Terms 6.5.10 bans spiders/robots/intelligent agents to navigate or search; 6.6 bans commercial exploitation; robots disallows job search paths; page 403 Cloudflare. Permission/partnership only.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "id": "egypt-gov-jobs",
+      "kind": "catalog",
+      "enabled": false,
+      "priority": 6,
+      "limit": 0,
+      "intervalMinutes": 1440,
+      "name": "Egypt Government Jobs (CAOA)",
+      "category": "government",
+      "status": "unreachable",
+      "url": "https://jobs.caoa.gov.eg/",
+      "reason": "Public government announcements are the cleanest republication candidate with attribution, but robots.txt and homepage timed out with zero bytes from this network on 2026-12-13 (possible geo/network block); re-check robots/terms and HTML structure from a network that reaches it before enabling. Known listing: /Jobs/SearchJobs.aspx?WorkType=1.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "id": "egypt-manpower",
+      "kind": "catalog",
+      "enabled": false,
+      "priority": 6,
+      "limit": 0,
+      "intervalMinutes": 1440,
+      "name": "Egypt Ministry of Labour (Manpower)",
+      "category": "government",
+      "status": "unreachable",
+      "url": "https://www.manpower.gov.eg/",
+      "reason": "Redirects to labour.gov.eg which returned empty reply; robots unreadable from this network. Public weekly employment bulletin PDF is the likely lawful source; re-check reachability/robots/terms, then extract bulletin with attribution.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": true,
+      "id": "mostaql",
+      "intervalMinutes": 30,
+      "kind": "rss",
+      "limit": 100,
+      "priority": 2,
+      "note": "Official public RSS https://mostaql.com/rss advertised in page head; robots only disallows /search* and /ajax/; terms have no anti-crawl clause (verified 2026-12-13). Snippet + link back only."
+    },
+    {
+      "enabled": true,
+      "id": "khamsat",
+      "intervalMinutes": 60,
+      "kind": "html",
+      "limit": 60,
+      "priority": 4,
+      "note": "Public /community/requests list only (robots does not disallow it; terms have no explicit anti-scraping clause, verified 2026-12-13). One list request/hour, title+link only, no /search or /ajax/, stops on 403. Service requests, not classic job ads."
+    },
+    {
+      "enabled": false,
+      "id": "upwork",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 7,
+      "url": "https://www.upwork.com/freelance-jobs/",
+      "category": "freelance",
+      "status": "disabled-terms",
+      "reason": "robots disallows /rss/, /jobs/rss, /api*, job search; public page returns Cloudflare 403/CAPTCHA; Upwork policy classifies scraping/job-monitoring bots as unauthorized automation. Lawful path: approved API key after use-case review (partner-only).",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "fiverr",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 7,
+      "url": "https://www.fiverr.com/",
+      "category": "freelance",
+      "status": "disabled-terms",
+      "reason": "Terms + Community Standards explicitly ban robots/scraping; homepage returns 403 bot check; no public gigs API/RSS; content is seller services, not job vacancies.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "flexjobs",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 7,
+      "url": "https://www.flexjobs.com/",
+      "category": "remote",
+      "status": "disabled-terms",
+      "reason": "Terms ban scraping/spiders/data-mining without authorisation; paid membership paywall hides employer/apply details; no public API/RSS.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "indeed",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 7,
+      "url": "https://www.indeed.com/",
+      "category": "global",
+      "status": "disabled-terms",
+      "reason": "Terms D.21 ban automated systems/data-mining and reproducing listings without express written permission; RSS disallowed in robots and discontinued; homepage returns 403 security check. Partner APIs are for employers pushing jobs in.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "naukrigulf",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 7,
+      "url": "https://www.naukrigulf.com/",
+      "category": "gulf",
+      "status": "disabled-terms",
+      "reason": "Terms ban automated programs/spiders/crawlers and automated/manual extraction to offer a similar service; robots/terms pages timed out live; no official public API/RSS. Lawful path: written permission via legal@naukrigulf.com.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "gulftalent",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 7,
+      "url": "https://www.gulftalent.com/",
+      "category": "gulf",
+      "status": "needs-permission",
+      "reason": "Terms ban scraping (narrow search-engine minimal-snippet exception only) and storing/redistributing data for more than one user without prior written permission; category pages return Cloudflare 403. Needs written permission clarifying the exception before any activation.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "tanqeeb",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 7,
+      "url": "https://www.tanqeeb.com/",
+      "category": "arab",
+      "status": "disabled-terms",
+      "reason": "Legal text bans scrape/harvest/collect by automated means and copying/reselling content without written permission; robots blocks parameterized search; no official API/RSS.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "ureed",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 7,
+      "url": "https://ureed.com/",
+      "category": "freelance-arab",
+      "status": "needs-permission",
+      "reason": "Project list is an SPA behind account/Turnstile with no documented public API; disclaimer bans copying/embedding any part without express permission; the only RSS is the marketing blog, not projects.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "glassdoor",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.glassdoor.com/",
+      "category": "global",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "monster",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.monster.com/",
+      "category": "global",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "careerbuilder",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.careerbuilder.com/",
+      "category": "global",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "simplyhired",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.simplyhired.com/",
+      "category": "global",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "jooble",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.jooble.org/",
+      "category": "global",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "careerjet",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.careerjet.com/",
+      "category": "global",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "jobrapido",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.jobrapido.com/",
+      "category": "global",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "ziprecruiter",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.ziprecruiter.com/",
+      "category": "global",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "talent",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.talent.com/",
+      "category": "global",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "adzuna",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.adzuna.com/",
+      "category": "global",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "google",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.google.com/about/careers/",
+      "category": "global",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "ladders",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.ladders.com/",
+      "category": "global",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "snagajob",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.snagajob.com/",
+      "category": "global",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "hired",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.hired.com/",
+      "category": "global",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "themuse",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.themuse.com/",
+      "category": "global",
+      "status": "disabled-protection",
+      "reason": "Public API endpoint returned 403 to identified aggregator UA (2026-12-13); no bypass. Re-check terms/API key route later.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "job",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.job.com/",
+      "category": "global",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "expertini",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.expertini.com/",
+      "category": "global",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "jobted",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.jobted.com/",
+      "category": "global",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "remote",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://remote.co/",
+      "category": "remote",
+      "status": "unreachable",
+      "reason": "Timed out during 2026-12-13 browser-bot audit; re-check reachability + robots/terms.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "justremote",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://justremote.co/",
+      "category": "remote",
+      "status": "pending-check",
+      "reason": "Lawful-looking but JS-rendered; selectors/feed must be verified live before enabling (deferred in browser-bot audit).",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "wellfound",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://wellfound.com/",
+      "category": "remote",
+      "status": "disabled-terms",
+      "reason": "Terms forbid automated access/scraping (browser-bot audit 2026-12-13).",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "virtualvocations",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.virtualvocations.com/",
+      "category": "remote",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "dailyremote",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.dailyremote.com/",
+      "category": "remote",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "remoteworkjunkie",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.remoteworkjunkie.com/",
+      "category": "remote",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "4dayweek",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://4dayweek.io/",
+      "category": "remote",
+      "status": "disabled-terms",
+      "reason": "Public RSS exists and robots allows /, but terms explicitly ban scraping/crawling/automated extraction without prior written permission (checked 2026-12-13). Path: written permission.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "remote4me",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://remote4me.com/",
+      "category": "remote",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "europeremotely",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.europeremotely.com/",
+      "category": "remote",
+      "status": "unreachable",
+      "reason": "No response (000) on 2026-12-13 check; re-check later.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "workingremote",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.workingremote.com/",
+      "category": "remote",
+      "status": "unreachable",
+      "reason": "No response (000) on 2026-12-13 check; re-check later.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "remotehub",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.remotehub.com/",
+      "category": "remote",
+      "status": "unreachable",
+      "reason": "No response (000) on 2026-12-13 check; re-check later.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "freelancer",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.freelancer.com/",
+      "category": "freelance",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "peopleperhour",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.peopleperhour.com/",
+      "category": "freelance",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "guru",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.guru.com/",
+      "category": "freelance",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "toptal",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.toptal.com/",
+      "category": "freelance",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "truelancer",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.truelancer.com/",
+      "category": "freelance",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "workana",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.workana.com/",
+      "category": "freelance",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "malt",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.malt.com/",
+      "category": "freelance",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "designcrowd",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.designcrowd.com/",
+      "category": "freelance",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "99designs",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://99designs.com/",
+      "category": "freelance",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "scribie",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.scribie.com/",
+      "category": "freelance",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "rev",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.rev.com/freelancers",
+      "category": "freelance",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "transcribeme",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.transcribeme.com/",
+      "category": "freelance",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "gigster",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.gigster.com/",
+      "category": "freelance",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "contra",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://contra.com/",
+      "category": "freelance",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "twine",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.twine.net/",
+      "category": "freelance",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "taskrabbit",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.taskrabbit.com/",
+      "category": "freelance",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "outsourcely",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.outsourcely.com/",
+      "category": "freelance",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "gun",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.gun.io/",
+      "category": "freelance",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "eures-europa",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.eures.europa.eu/",
+      "category": "europe",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "euraxess-ec-europa",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.euraxess.ec.europa.eu/",
+      "category": "europe",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "reed-co",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.reed.co.uk/",
+      "category": "europe",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "totaljobs",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.totaljobs.com/",
+      "category": "europe",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "cv-library-co",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.cv-library.co.uk/",
+      "category": "europe",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "jobsite-co",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.jobsite.co.uk/",
+      "category": "europe",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "fish4-co",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.fish4.co.uk/",
+      "category": "europe",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "cwjobs-co",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.cwjobs.co.uk/",
+      "category": "europe",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "gov",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.gov.uk/find-a-job",
+      "category": "europe",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "stepstone",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.stepstone.com/",
+      "category": "europe",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "xing",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.xing.com/jobs",
+      "category": "europe",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "make-it-in-germany",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.make-it-in-germany.com/",
+      "category": "europe",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "jobs",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.jobs.ch/",
+      "category": "europe",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "jobindex",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.jobindex.dk/",
+      "category": "europe",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "infojobs",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.infojobs.net/",
+      "category": "europe",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "pracuj",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.pracuj.pl/",
+      "category": "europe",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "werk",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.werk.nl/",
+      "category": "europe",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "finn",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.finn.no/job/",
+      "category": "europe",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "jobbnorge",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.jobbnorge.no/",
+      "category": "europe",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "usajobs",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.usajobs.gov/",
+      "category": "americas",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "jobbank-gc",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.jobbank.gc.ca/",
+      "category": "americas",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "workopolis",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.workopolis.com/",
+      "category": "americas",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "eluta",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.eluta.ca/",
+      "category": "americas",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "jobillico",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.jobillico.com/",
+      "category": "americas",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "dice",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.dice.com/",
+      "category": "americas",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "builtin",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://builtin.com/jobs",
+      "category": "americas",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "roberthalf",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.roberthalf.com/",
+      "category": "americas",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "adecco",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.adecco.com/",
+      "category": "americas",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "randstad",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.randstad.com/",
+      "category": "americas",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "manpower",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.manpower.com/",
+      "category": "americas",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "seek-com",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.seek.com.au/",
+      "category": "americas",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "jora",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.jora.com/",
+      "category": "americas",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "careerone-com",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.careerone.com.au/",
+      "category": "americas",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "ethicaljobs-com",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.ethicaljobs.com.au/",
+      "category": "americas",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "seek-co",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.seek.co.nz/",
+      "category": "americas",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "trademe-co",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.trademe.co.nz/a/jobs",
+      "category": "asia-pacific",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "naukri",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.naukri.com/",
+      "category": "asia-pacific",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "foundit",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.foundit.in/",
+      "category": "asia-pacific",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "timesjobs",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.timesjobs.com/",
+      "category": "asia-pacific",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "shine",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.shine.com/",
+      "category": "asia-pacific",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "jobstreet",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.jobstreet.com/",
+      "category": "asia-pacific",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "jobsdb",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.jobsdb.com/",
+      "category": "asia-pacific",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "51job",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.51job.com/",
+      "category": "asia-pacific",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "zhaopin",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.zhaopin.com/",
+      "category": "asia-pacific",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "jobkorea-co-kr",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.jobkorea.co.kr/",
+      "category": "asia-pacific",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "saramin-co-kr",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.saramin.co.kr/",
+      "category": "asia-pacific",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "104-com-tw",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.104.com.tw/",
+      "category": "asia-pacific",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "jobscentral-com",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.jobscentral.com.sg/",
+      "category": "asia-pacific",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "kalibrr",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.kalibrr.com/",
+      "category": "asia-pacific",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "vietnamworks",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.vietnamworks.com/",
+      "category": "asia-pacific",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "careers-un",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://careers.un.org/",
+      "category": "asia-pacific",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "jobs-undp",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://jobs.undp.org/",
+      "category": "asia-pacific",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "jobs-unicef",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://jobs.unicef.org/",
+      "category": "asia-pacific",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "who-int",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.who.int/careers",
+      "category": "asia-pacific",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "worldbank",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.worldbank.org/en/about/careers",
+      "category": "asia-pacific",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "imf",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.imf.org/en/About/Recruitment",
+      "category": "international-orgs",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "unhcr",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.unhcr.org/careers",
+      "category": "international-orgs",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "wfp",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.wfp.org/careers",
+      "category": "international-orgs",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "ilo",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.ilo.org/jobs",
+      "category": "international-orgs",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "fao",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.fao.org/employment",
+      "category": "international-orgs",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "oecd",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.oecd.org/careers/",
+      "category": "international-orgs",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "careers-europa",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://careers.europa.eu/",
+      "category": "international-orgs",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "nato-int",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.nato.int/cps/en/natohq/recruitment.htm",
+      "category": "international-orgs",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "devex",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.devex.com/jobs",
+      "category": "international-orgs",
+      "status": "disabled-protection",
+      "reason": "Jobs page returned 403 to identified UA (2026-12-13); not bypassed.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "reliefweb-int",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://reliefweb.int/jobs",
+      "category": "international-orgs",
+      "status": "needs-permission",
+      "reason": "Official API exists but now requires an approved appname (403 AccessDenied, checked 2026-12-13). Path: request free appname at apidoc.reliefweb.int, then enable API source.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "impactpool",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.impactpool.org/",
+      "category": "international-orgs",
+      "status": "disabled-protection",
+      "reason": "Homepage returned 403 to identified UA (2026-12-13); not bypassed.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "idealist",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.idealist.org/",
+      "category": "international-orgs",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": true,
+      "id": "globaljobs",
+      "intervalMinutes": 360,
+      "kind": "rss",
+      "limit": 150,
+      "priority": 3,
+      "checkedAt": "2026-12-13",
+      "note": "Public RSS https://www.globaljobs.org/jobs/feed.rss advertised in llms.txt; robots Allow: / + AI crawlers welcome; terms silent on scraping (verified 2026-12-13). International/NGO/government roles, snippet + link back."
+    },
+    {
+      "enabled": false,
+      "id": "developmentaid",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.developmentaid.org/jobs",
+      "category": "international-orgs",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "unjobs",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://unjobs.org/",
+      "category": "international-orgs",
+      "status": "disabled-protection",
+      "reason": "Returned 403 to identified UA (2026-12-13); not bypassed.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "amazon-jobs",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.amazon.jobs/",
+      "category": "international-orgs",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "careers-microsoft",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://careers.microsoft.com/",
+      "category": "company-direct",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "careers-google",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://careers.google.com/",
+      "category": "company-direct",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "metacareers",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.metacareers.com/",
+      "category": "company-direct",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "jobs-apple",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://jobs.apple.com/",
+      "category": "company-direct",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "careers-ibm",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://careers.ibm.com/",
+      "category": "company-direct",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "careers-oracle",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://careers.oracle.com/",
+      "category": "company-direct",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "careers-salesforce",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://careers.salesforce.com/",
+      "category": "company-direct",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "careers-adobe",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://careers.adobe.com/",
+      "category": "company-direct",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "careers-netflix",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://careers.netflix.com/",
+      "category": "company-direct",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "careers-spotify",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://careers.spotify.com/",
+      "category": "company-direct",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "careers-automattic",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://careers.automattic.com/",
+      "category": "company-direct",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "zapier",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://zapier.com/jobs",
+      "category": "company-direct",
+      "status": "pending-check",
+      "reason": "Already covered: Zapier jobs ingest via Ashby ATS board (token zapier). Direct site needs no separate source.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "shopify",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.shopify.com/careers",
+      "category": "company-direct",
+      "status": "pending-check",
+      "reason": "From owner 150-site list (2026-12-13). Queued for robots/terms verification in priority batches (gov/international/remote/company-ATS first); promoted only if a public API/RSS/allowed listing exists.",
+      "checkedAt": "2026-12-13"
+    },
+    {
+      "enabled": false,
+      "id": "cloudflare",
+      "intervalMinutes": 1440,
+      "kind": "catalog",
+      "limit": 0,
+      "priority": 8,
+      "url": "https://www.cloudflare.com/careers/",
+      "category": "company-direct",
+      "status": "pending-check",
+      "reason": "Already covered: Cloudflare jobs ingest via Greenhouse ATS board (token cloudflare). Direct site needs no separate source.",
+      "checkedAt": "2026-12-13"
+    }
+  ]
+}

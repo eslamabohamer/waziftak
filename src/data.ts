@@ -3,7 +3,7 @@
 // product-shaped is hard-coded or stored in localStorage any more.
 
 export type Role = 'admin' | 'company' | 'seeker';
-export type JobStatus = 'open' | 'pending' | 'closed';
+export type JobStatus = 'open' | 'pending' | 'closed' | 'expired';
 
 export interface User {
   id: string; name: string; email: string; role: Role;
@@ -19,9 +19,39 @@ export interface Company {
 export interface Job {
   id: string; title: string; company: string; companyId?: string;
   category: string; location: string; type: string; remote: boolean;
-  salaryMin: number; salaryMax: number; skills: string[]; description: string;
+  salaryMin: number | null; salaryMax: number | null; skills: string[]; description: string;
   postedDaysAgo: number; applicants: number; featured?: boolean;
-  status: JobStatus; ownerId?: string; ownerEmail: string;
+  status: JobStatus; ownerId?: string; ownerEmail?: string; // owner/admin only, omitted publicly
+  /** Aggregated external listings: attributed source + original apply URL. */
+  source?: string; externalId?: string | null; applyUrl?: string | null;
+  isExternal?: boolean; publishedAt?: string | null;
+  /** Inferred server-side (stored generated columns): see api/_lib.js. */
+  workMode?: 'remote' | 'hybrid' | 'onsite';
+  level?: 'intern' | 'junior' | 'mid' | 'senior' | 'lead' | 'manager';
+  language?: 'ar' | 'en'; currency?: string;
+}
+
+export const SOURCE_LABELS: Record<string, string> = {
+  remoteok: 'RemoteOK', remotive: 'Remotive', arbeitnow: 'Arbeitnow',
+  jobicy: 'Jobicy', himalayas: 'Himalayas',
+  weworkremotely: 'We Work Remotely', jobspresso: 'Jobspresso',
+  workingnomads: 'Working Nomads', cryptojobslist: 'CryptoJobsList',
+  mostaql: 'مستقل Mostaql', khamsat: 'خمسات Khamsat', globaljobs: 'GlobalJobs',
+  greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby',
+  smartrecruiters: 'SmartRecruiters', workable: 'Workable',
+  browser: 'Company site', telegram: 'Telegram', facebook: 'Facebook',
+  'browser-nodesk': 'NoDesk', 'browser-authenticjobs': 'Authentic Jobs',
+  'browser-vuejobs': 'VueJobs', 'browser-elixirjobs': 'Elixir Jobs',
+  'browser-jobspresso': 'Jobspresso', 'browser-djangojobs': 'Django Jobs',
+  'browser-pythonjobs': 'Python Job Board',
+};
+
+/** Human label for any source id, incl. future browser-<site> sources. */
+export function sourceLabel(source?: string | null): string {
+  if (!source || source === 'hireloom') return 'وظيفتك | Waziftak';
+  if (SOURCE_LABELS[source]) return SOURCE_LABELS[source];
+  const site = source.replace(/^browser-/, '');
+  return site.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 }
 export interface Application {
   id: string; jobId: string; seekerId?: string; seekerEmail: string;

@@ -1,14 +1,14 @@
 // Single dynamic serverless function for every /api/auth/<action> URL
 // (login, logout, me, register, forgot-password, reset-password,
-// verify-email, resend-verification). Consolidating the eight former
-// api/auth/*.js functions into this one keeps the deployment under
+// verify-email, resend-verification, change-password). Consolidating the
+// former api/auth/*.js functions into this one keeps the deployment under
 // Vercel Hobby's 12-serverless-function limit; the public URLs, methods
 // and response shapes are unchanged (logic lives in ../_auth-handlers.js).
 import { send } from '../_lib.js';
 import {
-  forgotPasswordHandler, loginHandler, logoutHandler, meHandler,
-  registerHandler, resendVerificationHandler, resetPasswordHandler,
-  verifyEmailHandler,
+  changePasswordHandler, forgotPasswordHandler, loginHandler,
+  logoutHandler, meHandler, registerHandler, resendVerificationHandler,
+  resetPasswordHandler, verifyEmailHandler,
 } from '../_auth-handlers.js';
 
 const HANDLERS = {
@@ -20,6 +20,7 @@ const HANDLERS = {
   'reset-password': resetPasswordHandler,
   'verify-email': verifyEmailHandler,
   'resend-verification': resendVerificationHandler,
+  'change-password': changePasswordHandler,
 };
 
 function actionOf(req) {

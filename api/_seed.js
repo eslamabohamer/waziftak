@@ -3,7 +3,7 @@
 // close or delete every row, and registered users' data lives alongside it.
 
 export const STARTER_ACCOUNTS = [
-  { id: 'u-admin', name: 'Hireloom Admin', email: 'admin@hireloom.app', password: 'Admin123!', role: 'admin', companyId: null, skills: [] },
+  { id: 'u-admin', name: 'Waziftak Admin', email: 'admin@hireloom.app', password: 'Admin123!', role: 'admin', companyId: null, skills: [] },
   { id: 'u-company', name: 'Sara Nasser', email: 'company@hireloom.app', password: 'Company123!', role: 'company', companyId: 'northwind', skills: [] },
   { id: 'u-seeker', name: 'Omar Adel', email: 'seeker@hireloom.app', password: 'Seeker123!', role: 'seeker', companyId: null, skills: ['React', 'TypeScript', 'Node.js', 'JavaScript', 'CSS', 'Git'] },
 ];

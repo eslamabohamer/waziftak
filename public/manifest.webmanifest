@@ -1,0 +1,16 @@
+{
+  "name": "وظيفتك | Waziftak",
+  "short_name": "وظيفتك",
+  "description": "وظائف حقيقية متجددة بالعربية والإنجليزية. تطوير: إسلام أبو حمر",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0c2b2e",
+  "theme_color": "#0c2b2e",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/og-image.jpg", "sizes": "1200x630", "type": "image/jpeg", "purpose": "any" }
+  ]
+}

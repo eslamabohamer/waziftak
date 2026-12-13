@@ -1,4 +1,4 @@
-// Hireloom auth endpoint handlers, consolidated into one underscore module
+// Waziftak (وظيفتك) auth endpoint handlers, consolidated into one underscore module
 // so Vercel counts a single serverless function for all of /api/auth/*
 // (Hobby plan limit: 12 functions per deployment). The public URLs are
 // unchanged: api/auth/[action].js dispatches /api/auth/<action> here.
@@ -7,8 +7,8 @@
 import crypto from 'node:crypto';
 import {
   EMAIL_RE, body, cleanSkills, ensureDb, getUserRow, handle, hashPassword,
-  mapUser, newId, query, requestIp, requireAuth, send, signToken, slugify,
-  verifyPassword,
+  mapUser, newId, notify, query, requestIp, requireAuth, send, signToken,
+  slugify, verifyPassword,
 } from './_lib.js';
 import { mailProviderConfigured } from './_mail.js';
 import {
@@ -272,5 +272,70 @@ export const resendVerificationHandler = handle(async (req, res) => {
     message: result.delivered
       ? `Verification email sent to ${row.email}.`
       : 'Email delivery is not configured on this deployment yet, so the verification message was queued on the server instead of sent.',
+  });
+});
+
+
+// ----- /api/auth/change-password -----
+// POST /api/auth/change-password — signed-in password change. The current
+// password must be proven (scrypt verify) even with a valid session, so a
+// stolen JWT alone cannot lock the owner out. Failed current-password
+// attempts share the login rate limit (10 failures per email in 15 minutes
+// -> 429, recorded in login_attempts so they also slow credential stuffing
+// against /login). On success token_version is bumped — revoking every
+// other session and any outstanding email links — and a fresh token for
+// THIS session is returned so the user is not signed out here.
+export const changePasswordHandler = handle(async (req, res) => {
+  if (req.method !== 'POST') return send(res, 405, { error: 'Method not allowed' });
+  const auth = await requireAuth(req, res);
+  if (!auth) return;
+  await ensureDb();
+  const { currentPassword, newPassword } = body(req);
+  // Same validation as registration, checked before any credential work so
+  // a weak new password never consumes rate-limit budget.
+  if (!newPassword || String(newPassword).length < 6) {
+    return send(res, 422, { error: 'new password must be at least 6 characters' });
+  }
+  if (!currentPassword) {
+    return send(res, 422, { error: 'current password is required' });
+  }
+  const attempts = await query(
+    `SELECT COUNT(*) AS n FROM hireloom.login_attempts
+     WHERE email = $1 AND created_at > now() - interval '15 minutes'`, [auth.email]);
+  if (Number(attempts.rows[0].n) >= 10) {
+    return send(res, 429, { error: 'Too many failed attempts. Try again in 15 minutes.' });
+  }
+  const row = await getUserRow(auth.id);
+  if (!row) return send(res, 401, { error: 'Account no longer exists.' });
+  if (!verifyPassword(currentPassword, row.password_hash)) {
+    await query('INSERT INTO hireloom.login_attempts (id, email, ip) VALUES ($1,$2,$3)',
+      [newId('la'), auth.email, requestIp(req)]);
+    return send(res, 401, { error: 'Current password is incorrect.' });
+  }
+  if (String(newPassword) === String(currentPassword)) {
+    return send(res, 422, { error: 'new password must be different from your current password' });
+  }
+  // Compare-and-swap on token_version: if another session changed the
+  // password (or a reset landed) since this request authenticated, this
+  // session is already revoked and must not overwrite the newer password.
+  const updated = await query(
+    `UPDATE hireloom.users
+        SET password_hash = $1, token_version = token_version + 1
+      WHERE id = $2 AND token_version = $3 RETURNING id`,
+    [hashPassword(newPassword), auth.id, auth.tokenVersion]);
+  if (!updated.rows.length) {
+    return send(res, 409, { error: 'Your session is no longer valid. Sign in again.' });
+  }
+  await invalidateAuthTokens(auth.id);
+  await query('DELETE FROM hireloom.login_attempts WHERE email = $1', [auth.email]);
+  await notify(auth.id, 'security', 'Password changed',
+    'Your Waziftak (وظيفتك) password was changed. Every other session has been signed out.');
+  const fresh = await getUserRow(auth.id);
+  const user = mapUser(fresh);
+  return send(res, 200, {
+    ok: true,
+    token: signToken(user),
+    user,
+    message: 'Password changed. Every other session has been signed out; this one stays signed in.',
   });
 });

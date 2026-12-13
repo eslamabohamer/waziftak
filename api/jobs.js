@@ -1,5 +1,7 @@
 import {
-  JOB_SELECT, authUserChecked, body, cleanSkills, ensureDb, getUserRow, handle,
+  JOB_CITY_SQL, JOB_COUNTRY_SQL, JOB_LANGUAGE_SQL, JOB_LEVEL_SQL, JOB_POSTED_SQL,
+  JOB_SELECT, JOB_SUBCATEGORY_SQL, JOB_WORK_MODE_SQL,
+  authUserChecked, body, cleanSkills, ensureDb, getUserRow, handle,
   mapJob, newId, notify, notifyFollowers, query, requireAuth, send, slugify,
 } from './_lib.js';
 
@@ -28,66 +30,277 @@ export default handle(async (req, res) => {
   await ensureDb();
 
   if (req.method === 'GET') {
+    // Faceted server-side search over the whole board (thousands of
+    // aggregated rows; the client only ever receives one page).
+    // Multi-value filters accept comma lists and/or repeated params.
+    // Supported: q (multi-word AND across title/company/description/
+    // skills/location/category), source, company (name search), companyId,
+    // location/city/country (text match), workMode=remote|hybrid|onsite
+    // (inferred, see _lib), remote=true (legacy), type, level=
+    // intern|junior|mid|senior|lead|manager (inferred from title),
+    // category, skills (+skillsMode=any|all), minSalary, maxSalary,
+    // hasSalary, currency=USD (only currency stored), postedWithin=
+    // today|week|month, language=ar|en (inferred), minMatch (needs skills
+    // param or a signed-in seeker), sort=newest|salary_desc|match|
+    // applicants (salary = legacy alias), limit/offset (or page), facets=0.
+    // Response: { count, total, limit, offset, page, pages, jobs, facets,
+    // stats } where each facet's counts exclude that facet's own filter, so
+    // the UI can show what widening a filter would yield. `stats` is the
+    // unfiltered platform totals for the hero counters — open jobs, all
+    // companies, distinct sources among open jobs — independent of the
+    // page size and of any active filter.
     const url = new URL(req.url, 'http://x');
+    const sp = url.searchParams;
     const viewer = await authUserChecked(req);
-    const where = [];
-    const params = [];
-    const add = (clause, value) => { params.push(value); where.push(clause.replace('?', `$${params.length}`)); };
+    const bad = (msg) => send(res, 422, { error: msg });
+
+    const multi = (name) => [...new Set(sp.getAll(name)
+      .flatMap((v) => String(v).split(',')).map((v) => v.trim()).filter(Boolean))];
+    const enumMulti = (name, allowed) => {
+      const vals = multi(name).map((v) => v.toLowerCase());
+      const invalid = vals.filter((v) => !allowed.includes(v));
+      return invalid.length ? { error: `${name} must be one of ${allowed.join('|')}` } : { vals };
+    };
+
+    const workModes = enumMulti('workMode', ['remote', 'hybrid', 'onsite']);
+    if (workModes.error) return bad(workModes.error);
+    const levels = enumMulti('level', ['intern', 'junior', 'mid', 'senior', 'lead', 'manager']);
+    if (levels.error) return bad(levels.error);
+    const languages = enumMulti('language', ['ar', 'en']);
+    if (languages.error) return bad(languages.error);
+    const regions = enumMulti('region',
+      ['egypt', 'gulf', 'europe', 'asia', 'americas', 'remote-global']);
+    if (regions.error) return bad(regions.error);
+    const postedRaw = (sp.get('postedWithin') || sp.get('datePosted') || '').toLowerCase();
+    const POSTED = { today: '1 day', '24h': '1 day', week: '7 days', '7d': '7 days', month: '30 days', '30d': '30 days' };
+    if (postedRaw && !POSTED[postedRaw]) return bad('postedWithin must be today|week|month');
+    const skillsMode = (sp.get('skillsMode') || 'any').toLowerCase();
+    if (!['any', 'all'].includes(skillsMode)) return bad('skillsMode must be any|all');
+    const currency = (sp.get('currency') || '').toUpperCase();
+    if (currency && currency !== 'USD') {
+      return bad('currency: salaries are stored normalised to USD/month; no other currency data exists');
+    }
+    const num = (name) => {
+      const raw = sp.get(name);
+      if (raw === null || raw === '') return 0;
+      const n = Number(raw);
+      return Number.isFinite(n) && n >= 0 ? n : NaN;
+    };
+    const minSalary = num('minSalary'); const maxSalary = num('maxSalary');
+    const minMatch = num('minMatch');
+    if ([minSalary, maxSalary, minMatch].some(Number.isNaN)) return bad('salary/match filters must be non-negative numbers');
+    if (minSalary && maxSalary && minSalary > maxSalary) return bad('minSalary must be <= maxSalary');
+    if (minMatch > 100) return bad('minMatch must be between 0 and 100');
+    const sortRaw = (sp.get('sort') || 'newest').toLowerCase();
+    const sort = sortRaw === 'salary' ? 'salary_desc' : sortRaw;
+    if (!['newest', 'salary_desc', 'match', 'applicants'].includes(sort)) {
+      return bad('sort must be newest|salary_desc|match|applicants');
+    }
+
+    // Skills driving match sort / minMatch: explicit param wins, else the
+    // signed-in user's profile skills.
+    let matchSkills = multi('skills');
+    const skillFilter = matchSkills;
+    if (!matchSkills.length && viewer && (sort === 'match' || minMatch > 0)) {
+      const me = await getUserRow(viewer.id);
+      matchSkills = cleanSkills(me?.skills || []);
+    }
+
+    // Each clause is tagged with its facet key so facet counts can exclude
+    // their own dimension. Params are collected once, in clause order.
+    const clauses = []; // { key, sql ('?' placeholders), values }
+    const add = (key, sql, values = []) => clauses.push({ key, sql, values });
+    const esc = (s) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
     // Visibility: guests/seekers see open jobs; a company also sees its own
     // pending/closed jobs; admins see everything (moderation). An explicit
     // status filter can only narrow that visibility, never widen it.
-    const statusParam = url.searchParams.get('status');
+    const statusParam = sp.get('status');
     if (statusParam && !STATUSES.includes(statusParam)) {
-      return send(res, 422, { error: 'status must be open|closed|pending' });
+      return bad('status must be open|closed|pending');
     }
-    if (statusParam === 'open') where.push(`j.status = 'open'`);
-    else if (viewer?.role === 'admin') { if (statusParam) add('j.status = ?', statusParam); }
+    if (statusParam === 'open') add('status', `j.status = 'open'`);
+    else if (viewer?.role === 'admin') { if (statusParam) add('status', 'j.status = ?', [statusParam]); }
     else if (viewer?.role === 'company') {
-      add(`(j.status = 'open' OR j.owner_id = ?)`, viewer.id);
-      if (statusParam) add('j.status = ?', statusParam);
-    } else where.push(`j.status = 'open'`);
+      add('status', `(j.status = 'open' OR j.owner_id = ?)`, [viewer.id]);
+      if (statusParam) add('status', 'j.status = ?', [statusParam]);
+    } else add('status', `j.status = 'open'`);
 
-    const q = (url.searchParams.get('q') || '').trim();
-    if (q) add(`(j.title ILIKE '%' || ? || '%' OR c.name ILIKE '%' || ? || '%'
-      OR j.category ILIKE '%' || ? || '%' OR array_to_string(j.skills, ' ') ILIKE '%' || ? || '%')`,
-      q); // placeholder replaced once; expand below
-    // The q clause above needs the same param four times; rebuild params safely.
-    // (Handled by rewriting the last clause with explicit indexes.)
+    const q = (sp.get('q') || '').trim();
     if (q) {
-      const idx = params.length;
-      where[where.length - 1] =
-        `(j.title ILIKE '%' || $${idx} || '%' OR c.name ILIKE '%' || $${idx} || '%'` +
-        ` OR j.category ILIKE '%' || $${idx} || '%' OR array_to_string(j.skills, ' ') ILIKE '%' || $${idx} || '%')`;
+      // Every word must hit somewhere (title/company/description/skills/
+      // location/category) — "react cairo" narrows, never widens.
+      for (const token of q.split(/\s+/).slice(0, 8)) {
+        add('q', `(j.title ILIKE '%' || ? || '%' OR c.name ILIKE '%' || ? || '%'
+          OR j.description ILIKE '%' || ? || '%' OR j.location ILIKE '%' || ? || '%'
+          OR j.category ILIKE '%' || ? || '%'
+          OR array_to_string(j.skills, ' ') ILIKE '%' || ? || '%')`,
+          Array(6).fill(esc(token)));
+      }
     }
-    const category = url.searchParams.get('category');
-    if (category && category !== 'All') add('j.category = ?', category);
-    const location = url.searchParams.get('location');
-    if (location && location !== 'All') add('j.location = ?', location);
-    const type = url.searchParams.get('type');
-    if (type && type !== 'All') add('j.type = ?', type);
-    if (url.searchParams.get('remote') === 'true') where.push('j.remote = true');
-    const minSalary = Number(url.searchParams.get('minSalary') || 0);
-    if (minSalary > 0) add('j.salary_max >= ?', minSalary);
-    const companyId = url.searchParams.get('companyId');
-    if (companyId) add('j.company_id = ?', companyId);
+    const sources = multi('source');
+    if (sources.length) add('sources', 'j.source = ANY(?)', [sources]);
+    const company = (sp.get('company') || '').trim();
+    if (company) add('companies', `c.name ILIKE '%' || ? || '%'`, [esc(company)]);
+    const companyId = sp.get('companyId');
+    if (companyId) add('companies', 'j.company_id = ?', [companyId]);
+    const location = (sp.get('location') || sp.get('city') || '').trim(); // country is the derived-country facet below
+    if (location && location !== 'All') add('locations', `j.location ILIKE '%' || ? || '%'`, [esc(location)]);
+    const countries = multi('country');
+    if (countries.length) add('countries', `${JOB_COUNTRY_SQL} = ANY(?)`, [countries]);
+    const cities = multi('cityName');
+    if (cities.length) add('cities', `${JOB_CITY_SQL} = ANY(?)`, [cities]);
+    const subcategories = multi('subcategory');
+    if (subcategories.length) add('subcategories', `${JOB_SUBCATEGORY_SQL} = ANY(?)`, [subcategories]);
+    if (regions.vals.length) {
+      const REGION_COUNTRIES = {
+        egypt: ['Egypt'],
+        gulf: ['Saudi Arabia', 'UAE', 'Qatar', 'Kuwait', 'Oman', 'Bahrain'],
+        europe: ['United Kingdom', 'Germany', 'France', 'Ireland', 'Netherlands', 'Spain', 'Poland'],
+        asia: ['India', 'Singapore', 'Japan'],
+        americas: ['United States', 'Canada', 'Brazil'],
+      };
+      const parts = []; const vals = [];
+      for (const r of regions.vals) {
+        if (r === 'remote-global') parts.push(`${JOB_WORK_MODE_SQL} = 'remote'`);
+        else { parts.push(`${JOB_COUNTRY_SQL} = ANY(?)`); vals.push(REGION_COUNTRIES[r]); }
+      }
+      add('regions', `(${parts.join(' OR ')})`, vals);
+    }
+    const modeVals = [...workModes.vals];
+    if (sp.get('remote') === 'true' && !modeVals.includes('remote')) modeVals.push('remote');
+    if (modeVals.length) add('workModes', `${JOB_WORK_MODE_SQL} = ANY(?)`, [modeVals]);
+    const types = multi('type').filter((v) => v !== 'All');
+    if (types.length) add('types', 'j.type = ANY(?)', [types]);
+    if (levels.vals.length) add('levels', `${JOB_LEVEL_SQL} = ANY(?)`, [levels.vals]);
+    const categories = multi('category').filter((v) => v !== 'All');
+    if (categories.length) add('categories', 'j.category = ANY(?)', [categories]);
+    if (skillFilter.length) {
+      const lowered = skillFilter.map((s) => s.toLowerCase());
+      if (skillsMode === 'all') {
+        add('skills', `(SELECT COUNT(DISTINCT lower(s)) FROM unnest(j.skills) s
+          WHERE lower(s) = ANY(?)) = ?`, [lowered, lowered.length]);
+      } else {
+        add('skills', `EXISTS (SELECT 1 FROM unnest(j.skills) s WHERE lower(s) = ANY(?))`, [lowered]);
+      }
+    }
+    if (minSalary > 0) add('salary', 'j.salary_max >= ?', [minSalary]);
+    if (maxSalary > 0) add('salary', 'COALESCE(j.salary_min, j.salary_max) <= ?', [maxSalary]);
+    if (sp.get('hasSalary') === 'true') add('salary', 'j.salary_max IS NOT NULL');
+    if (postedRaw) add('postedWithin', `${JOB_POSTED_SQL} >= now() - ?::interval`, [POSTED[postedRaw]]);
+    if (languages.vals.length) add('languages', `${JOB_LANGUAGE_SQL} = ANY(?)`, [languages.vals]);
+    if (minMatch > 0) {
+      if (!matchSkills.length) return bad('minMatch needs a skills parameter or a signed-in profile with skills');
+      add('match', `(CASE WHEN cardinality(j.skills) = 0 THEN 100 ELSE
+        100.0 * (SELECT COUNT(*) FROM unnest(j.skills) s WHERE lower(s) = ANY(?))
+        / cardinality(j.skills) END) >= ?`,
+        [matchSkills.map((s) => s.toLowerCase()), minMatch]);
+    }
 
-    const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
-    const totalRow = await query(
-      `SELECT COUNT(*) AS total FROM hireloom.jobs j
-       JOIN hireloom.companies c ON c.id = j.company_id ${whereSql}`, params);
-    const sort = url.searchParams.get('sort') || 'newest';
-    const order = sort === 'salary' ? 'j.salary_max DESC, j.created_at DESC'
-      : sort === 'applicants' ? 'applicants ASC, j.created_at DESC'
-      : 'j.featured DESC, j.created_at DESC';
-    const limit = Math.min(100, Math.max(1, Number(url.searchParams.get('limit') || 100) || 100));
-    const offset = Math.max(0, Number(url.searchParams.get('offset') || 0) || 0);
-    const r = await query(
-      `${JOB_SELECT} ${whereSql} ORDER BY ${order} LIMIT ${limit} OFFSET ${offset}`, params);
-    const jobs = r.rows.map(mapJob);
-    return send(res, 200, { count: jobs.length, total: Number(totalRow.rows[0].total), limit, offset, jobs });
+    // Build a WHERE for one query, renumbering placeholders so each query
+    // binds exactly the parameters it references (facet queries drop their
+    // own clause, params included).
+    const whereFor = (excludeKey = null) => {
+      const parts = []; const params = [];
+      for (const c of clauses) {
+        if (c.key === excludeKey) continue;
+        let sql = c.sql;
+        for (const v of c.values) { params.push(v); sql = sql.replace('?', `$${params.length}`); }
+        parts.push(sql);
+      }
+      return { sql: parts.length ? `WHERE ${parts.join(' AND ')}` : '', params };
+    };
+    const FROM = 'FROM hireloom.jobs j JOIN hireloom.companies c ON c.id = j.company_id';
+
+    const limit = Math.min(100, Math.max(1, Math.floor(Number(sp.get('limit') || 100) || 100)));
+    const requestedPage = Math.max(1, Math.floor(Number(sp.get('page') || 1) || 1));
+    const offset = sp.has('offset')
+      ? Math.max(0, Math.floor(Number(sp.get('offset') || 0) || 0))
+      : (requestedPage - 1) * limit;
+
+    // Match ordering needs its skills as a trailing parameter (after the
+    // WHERE params, which are shared by every query below).
+    const mainWhere = whereFor();
+    let order; const pageParams = [...mainWhere.params];
+    if (sort === 'salary_desc') order = 'j.salary_max DESC NULLS LAST, j.created_at DESC';
+    else if (sort === 'applicants') order = 'applicants ASC, j.created_at DESC';
+    else if (sort === 'match' && matchSkills.length) {
+      pageParams.push(matchSkills.map((s) => s.toLowerCase()));
+      const idx = pageParams.length;
+      order = `(SELECT COUNT(*) FROM unnest(j.skills) s WHERE lower(s) = ANY($${idx})) DESC,
+        (CASE WHEN cardinality(j.skills) = 0 THEN 0 ELSE
+          (SELECT COUNT(*) FROM unnest(j.skills) s WHERE lower(s) = ANY($${idx}))::float
+          / cardinality(j.skills) END) DESC, j.created_at DESC`;
+    } else order = JOB_POSTED_SQL + ' DESC, j.created_at DESC'; // newest: pure recency
+
+    const facetQuery = (key, expr, cap = 50) => {
+      const w = whereFor(key);
+      return query(
+        `SELECT ${expr} AS value, COUNT(*) AS count ${FROM} ${w.sql}
+         GROUP BY 1 ORDER BY count DESC, value ASC LIMIT ${cap}`, w.params)
+        .then((r) => r.rows.filter((x) => x.value !== null && x.value !== '')
+          .map((x) => ({ value: x.value, count: Number(x.count) })));
+    };
+
+    const wantFacets = sp.get('facets') !== '0';
+    const [totalRow, statsRow, page, facets] = await Promise.all([
+      query(`SELECT COUNT(*) AS total ${FROM} ${mainWhere.sql}`, mainWhere.params),
+      query(`SELECT (SELECT COUNT(*) FROM hireloom.jobs WHERE status = 'open') AS open_jobs,
+                    (SELECT COUNT(*) FROM hireloom.companies) AS companies,
+                    (SELECT COUNT(DISTINCT source) FROM hireloom.jobs
+                      WHERE status = 'open' AND source IS NOT NULL AND source <> '') AS sources`),
+      query(`${JOB_SELECT} ${mainWhere.sql} ORDER BY ${order} LIMIT ${limit} OFFSET ${offset}`, pageParams),
+      wantFacets ? Promise.all([
+        facetQuery('sources', 'j.source'),
+        facetQuery('categories', 'j.category'),
+        facetQuery('types', 'j.type'),
+        facetQuery('workModes', JOB_WORK_MODE_SQL),
+        facetQuery('levels', JOB_LEVEL_SQL),
+        facetQuery('languages', JOB_LANGUAGE_SQL),
+        facetQuery('companies', 'c.name', 30),
+        facetQuery('locations', 'j.location', 30),
+        facetQuery('countries', JOB_COUNTRY_SQL, 40),
+        facetQuery('cities', JOB_CITY_SQL, 40),
+        facetQuery('subcategories', JOB_SUBCATEGORY_SQL, 30),
+        (() => { const w = whereFor('skills'); return query(
+          `SELECT s AS value, COUNT(*) AS count ${FROM}, unnest(j.skills) s
+           ${w.sql} GROUP BY 1 ORDER BY count DESC, value ASC LIMIT 30`, w.params); })()
+          .then((r) => r.rows.map((x) => ({ value: x.value, count: Number(x.count) }))),
+        query(`SELECT COUNT(*) FILTER (WHERE ${JOB_POSTED_SQL} >= now() - interval '1 day') AS today,
+                      COUNT(*) FILTER (WHERE ${JOB_POSTED_SQL} >= now() - interval '7 days') AS week,
+                      COUNT(*) FILTER (WHERE ${JOB_POSTED_SQL} >= now() - interval '30 days') AS month,
+                      COUNT(*) FILTER (WHERE j.salary_max IS NOT NULL) AS with_salary
+               ${FROM} ${whereFor('postedWithin').sql}`, whereFor('postedWithin').params)
+          .then((r) => r.rows[0]),
+      ]).then(([sourcesF, categoriesF, typesF, workModesF, levelsF, languagesF,
+        companiesF, locationsF, countriesF, citiesF, subcategoriesF, skillsF, extra]) => ({
+        sources: sourcesF, categories: categoriesF, types: typesF,
+        workModes: workModesF, levels: levelsF, languages: languagesF,
+        companies: companiesF, locations: locationsF, skills: skillsF,
+        countries: countriesF, cities: citiesF, subcategories: subcategoriesF,
+        postedWithin: [
+          { value: 'today', count: Number(extra.today) },
+          { value: 'week', count: Number(extra.week) },
+          { value: 'month', count: Number(extra.month) },
+        ],
+        currencies: [{ value: 'USD', count: Number(extra.with_salary) }],
+      })) : Promise.resolve(null),
+    ]);
+
+    const total = Number(totalRow.rows[0].total);
+    const jobs = page.rows.map((r) => mapJob(r, viewer));
+    const s = statsRow.rows[0];
+    return send(res, 200, {
+      count: jobs.length, total, limit, offset,
+      page: Math.floor(offset / limit) + 1, pages: Math.max(1, Math.ceil(total / limit)),
+      jobs,
+      stats: {
+        openJobs: Number(s.open_jobs), companies: Number(s.companies),
+        sources: Number(s.sources),
+      },
+      ...(facets ? { facets } : {}),
+    });
   }
-
   if (req.method === 'POST') {
     const auth = await requireAuth(req, res, 'post'); // guest 401, seeker 403
     if (!auth) return;
@@ -99,7 +312,7 @@ export default handle(async (req, res) => {
     let companyId = me.company_id;
     if (!companyId) {
       // Admin posting without a company: find-or-create the named company.
-      const name = String(b.company || 'Hireloom').trim() || 'Hireloom';
+      const name = String(b.company || 'Waziftak').trim() || 'Waziftak';
       const found = await query('SELECT id FROM hireloom.companies WHERE lower(name) = lower($1) LIMIT 1', [name]);
       if (found.rows.length) companyId = found.rows[0].id;
       else {
@@ -125,7 +338,7 @@ export default handle(async (req, res) => {
       `New job at ${created.company_name}`,
       `${created.title} — ${created.location}${created.remote ? ' · Remote' : ''}. You follow ${created.company_name}, so we thought you would want to see it first.`,
       id, auth.id);
-    return send(res, 201, { job: mapJob(created) });
+    return send(res, 201, { job: mapJob(created, auth) });
   }
 
   if (req.method === 'PATCH') {
@@ -182,7 +395,7 @@ export default handle(async (req, res) => {
         `${updated.title} is open for applications again at ${updated.company_name}, a company you follow.`,
         id, auth.id);
     }
-    return send(res, 200, { job: mapJob(updated) });
+    return send(res, 200, { job: mapJob(updated, auth) });
   }
 
   if (req.method === 'DELETE') {

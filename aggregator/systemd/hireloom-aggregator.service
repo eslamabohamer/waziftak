@@ -1,0 +1,27 @@
+# Waziftak (وظيفتك) aggregator daemon — unit/user/paths keep the legacy hireloom name (deployed on InstaBox) — continuous adaptive engine on InstaBox.
+# Install:
+#   sudo cp aggregator/systemd/hireloom-aggregator.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now hireloom-aggregator
+# Adjust User/WorkingDirectory/EnvironmentFile to the server layout.
+# The env file (chmod 600) holds INGEST_URL and INGEST_TOKEN only.
+[Unit]
+Description=Waziftak job aggregator daemon (browser bot primary, APIs auxiliary)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=hireloom
+WorkingDirectory=/home/hireloom/hireloom
+EnvironmentFile=/home/hireloom/.hireloom-aggregator.env
+Environment=AGGREGATOR_BROWSER_MODE=playwright
+ExecStart=/usr/bin/node aggregator/daemon.mjs
+Restart=always
+RestartSec=30
+# Clean stop: daemon finishes the current pass on SIGTERM.
+TimeoutStopSec=180
+KillSignal=SIGTERM
+
+[Install]
+WantedBy=multi-user.target

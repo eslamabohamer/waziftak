@@ -3,3 +3,9 @@ dist
 .env
 .vercel
 *.tsbuildinfo
+aggregator/.cache/
+aggregator/.health.json
+aggregator/.state.json
+aggregator/.lock
+aggregator/.daemon-heartbeat.json
+.inspect-dom.mjs

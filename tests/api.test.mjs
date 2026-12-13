@@ -261,6 +261,19 @@ test('companies list includes open role counts', async () => {
   const northwind = r.json.companies.find((c) => c.id === 'northwind');
   assert.equal(northwind.openRoles, 3);
   assert.ok(r.json.companies.every((c) => typeof c.openRoles === 'number'));
+  // Search + pagination + single-company lookup (directory UI).
+  const page1 = await call(companiesHandler, { url: '/api/companies?limit=2&page=1' });
+  assert.equal(page1.json.companies.length, 2);
+  assert.ok(page1.json.total >= 6); assert.equal(page1.json.page, 1);
+  const page2 = await call(companiesHandler, { url: '/api/companies?limit=2&page=2' });
+  assert.equal(page2.json.offset, 2);
+  assert.ok(!page2.json.companies.some((c) => page1.json.companies.some((x) => x.id === c.id)));
+  const found = await call(companiesHandler, { url: '/api/companies?q=northwind' });
+  assert.ok(found.json.companies.some((c) => c.id === 'northwind'));
+  assert.ok(found.json.total < page1.json.total);
+  const one = await call(companiesHandler, { url: '/api/companies?id=northwind' });
+  assert.equal(one.json.company.id, 'northwind');
+  assert.equal((await call(companiesHandler, { url: '/api/companies?id=nope' })).status, 404);
 });
 
 test('withdraw application: owner only, terminal, re-apply allowed, Hired locked', async () => {

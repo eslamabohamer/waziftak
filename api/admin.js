@@ -30,7 +30,7 @@ export default handle(async (req, res) => {
         closed: Number(s.closed), applications: Number(s.applications),
         users: Number(s.users), companies: Number(s.companies),
       },
-      pendingJobs: pending.rows.map(mapJob),
+      pendingJobs: pending.rows.map((r) => mapJob(r, auth)),
       users: users.rows.map(mapUser),
       latestApplications: latest.rows.map(mapApplication),
     });
@@ -55,7 +55,7 @@ export default handle(async (req, res) => {
       await notify(job.rows[0].owner_id, 'moderation', 'Job moderation update',
         `Your job “${job.rows[0].title}” is now ${job.rows[0].status}${job.rows[0].featured ? ' and featured' : ''}.`, jobId);
     }
-    return send(res, 200, { job: mapJob(job.rows[0]) });
+    return send(res, 200, { job: mapJob(job.rows[0], auth) });
   }
 
   if (req.method === 'DELETE') {
