@@ -1,14 +1,13 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "Hireloom Job Board API",
-    "version": "1.0.0",
-    "description": "Node.js serverless API for the Hireloom job board. Demo deployment serves fictional seed data; production connects PostgreSQL via DATABASE_URL (see db/schema.sql). Roles: admin, company, seeker (RBAC enforced server-side)."
+    "title": "Hireloom API",
+    "version": "2.0.0",
+    "description": "PostgreSQL-backed job board API. Auth is a signed HS256 JWT (scrypt-hashed passwords); RBAC (seeker/company/admin) is enforced server-side: guests get 401, wrong roles 403. Starter accounts: admin@hireloom.app/Admin123!, company@hireloom.app/Company123!, seeker@hireloom.app/Seeker123!."
   },
   "servers": [
     {
-      "url": "/",
-      "description": "Same origin (Vercel)"
+      "url": "https://hireloom-job-board.vercel.app"
     }
   ],
   "components": {
@@ -16,43 +15,52 @@
       "bearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Token from POST /api/auth/login"
+        "bearerFormat": "JWT"
       }
     }
   },
   "paths": {
-    "/api/jobs": {
+    "/api/health": {
       "get": {
-        "summary": "List/search open jobs",
-        "responses": {
-          "200": {
-            "description": "OK"
-          },
-          "401": {
-            "description": "Unauthenticated"
-          },
-          "403": {
-            "description": "Forbidden by RBAC"
-          },
-          "422": {
-            "description": "Validation error"
-          }
-        },
+        "summary": "Database connectivity + seed status + mailProviderConfigured (no secrets)",
         "x-roles": [
           "guest",
           "seeker",
           "company",
           "admin"
         ],
-        "security": [
-          {
-            "bearerAuth": []
+        "responses": {
+          "200": {
+            "description": "Database connected"
+          },
+          "503": {
+            "description": "Database not configured or unreachable"
           }
+        }
+      }
+    },
+    "/api/jobs": {
+      "get": {
+        "summary": "Search/filter/sort/paginate jobs server-side (open for guests/seekers; own pending/closed for companies; all for admin)",
+        "x-roles": [
+          "guest",
+          "seeker",
+          "company",
+          "admin"
         ],
+        "responses": {
+          "200": {
+            "description": "Jobs list"
+          },
+          "503": {
+            "description": "Database not configured"
+          }
+        },
         "parameters": [
           {
             "name": "q",
             "in": "query",
+            "description": "Keyword in title/company/category/skills",
             "schema": {
               "type": "string"
             }
@@ -60,6 +68,7 @@
           {
             "name": "category",
             "in": "query",
+            "description": "Category filter",
             "schema": {
               "type": "string"
             }
@@ -67,6 +76,7 @@
           {
             "name": "location",
             "in": "query",
+            "description": "Location filter",
             "schema": {
               "type": "string"
             }
@@ -74,6 +84,7 @@
           {
             "name": "type",
             "in": "query",
+            "description": "Job type filter",
             "schema": {
               "type": "string"
             }
@@ -81,6 +92,7 @@
           {
             "name": "remote",
             "in": "query",
+            "description": "true = remote only",
             "schema": {
               "type": "string"
             }
@@ -88,37 +100,73 @@
           {
             "name": "minSalary",
             "in": "query",
+            "description": "Minimum salaryMax",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "companyId",
+            "in": "query",
+            "description": "Company id",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Narrow by status (open|pending|closed); never widens visibility",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "newest | salary | applicants",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Page size 1-100 (default 100)",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Page offset",
+            "schema": {
+              "type": "integer"
             }
           }
         ]
       },
       "post": {
-        "summary": "Post a job (company/admin only)",
+        "summary": "Post a job (company/admin; seeker 403, guest 401)",
+        "x-roles": [
+          "company",
+          "admin"
+        ],
         "responses": {
           "201": {
-            "description": "OK"
+            "description": "Created job"
           },
           "401": {
-            "description": "Unauthenticated"
+            "description": "Guest"
           },
           "403": {
-            "description": "Forbidden by RBAC"
+            "description": "Seeker"
           },
           "422": {
             "description": "Validation error"
           }
         },
-        "x-roles": [
-          "company",
-          "admin"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -136,69 +184,75 @@
                     "type": "string"
                   },
                   "type": {
-                    "type": "string"
+                    "type": "string",
+                    "enum": [
+                      "Full-time",
+                      "Part-time",
+                      "Contract",
+                      "Internship"
+                    ]
+                  },
+                  "remote": {
+                    "type": "boolean"
                   },
                   "salaryMin": {
-                    "type": "string"
+                    "type": "number"
                   },
                   "salaryMax": {
-                    "type": "string"
+                    "type": "number"
                   },
                   "skills": {
-                    "type": "string"
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
                   },
                   "description": {
                     "type": "string"
+                  },
+                  "company": {
+                    "type": "string",
+                    "description": "Admin only: company name to post under"
                   }
-                }
+                },
+                "required": [
+                  "title",
+                  "category",
+                  "location",
+                  "type",
+                  "salaryMin",
+                  "salaryMax",
+                  "skills",
+                  "description"
+                ]
               }
             }
           }
-        }
-      }
-    },
-    "/api/companies": {
-      "get": {
-        "summary": "List companies with open-role counts",
-        "responses": {
-          "200": {
-            "description": "OK"
-          },
-          "401": {
-            "description": "Unauthenticated"
-          },
-          "403": {
-            "description": "Forbidden by RBAC"
-          },
-          "422": {
-            "description": "Validation error"
-          }
         },
-        "x-roles": [
-          "guest",
-          "seeker",
-          "company",
-          "admin"
-        ],
         "security": [
           {
             "bearerAuth": []
           }
         ]
-      }
-    },
-    "/api/auth/login": {
-      "post": {
-        "summary": "Log in, returns bearer token + role",
+      },
+      "patch": {
+        "summary": "Edit / close / reopen own job; admin also moderates status + featured",
+        "x-roles": [
+          "company",
+          "admin"
+        ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "Updated job"
           },
           "401": {
-            "description": "Unauthenticated"
+            "description": "Guest"
           },
           "403": {
-            "description": "Forbidden by RBAC"
+            "description": "Not owner / forbidden field"
+          },
+          "404": {
+            "description": "Not found"
           },
           "422": {
             "description": "Validation error"
@@ -211,31 +265,204 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "email": {
+                  "id": {
                     "type": "string"
                   },
-                  "password": {
+                  "title": {
                     "type": "string"
+                  },
+                  "category": {
+                    "type": "string"
+                  },
+                  "location": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "type": "string"
+                  },
+                  "remote": {
+                    "type": "boolean"
+                  },
+                  "salaryMin": {
+                    "type": "number"
+                  },
+                  "salaryMax": {
+                    "type": "number"
+                  },
+                  "skills": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "pending",
+                      "open",
+                      "closed"
+                    ]
+                  },
+                  "featured": {
+                    "type": "boolean"
                   }
-                }
+                },
+                "required": [
+                  "id"
+                ]
               }
             }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "summary": "Delete own job (admin: any job)",
+        "x-roles": [
+          "company",
+          "admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "Guest"
+          },
+          "403": {
+            "description": "Not owner"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "description": "Job id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/companies": {
+      "get": {
+        "summary": "List companies with open-role and follower counts (?following=me lists companies you follow)",
+        "x-roles": [
+          "guest",
+          "seeker",
+          "company",
+          "admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "Companies list"
+          }
+        }
+      },
+      "post": {
+        "summary": "Follow a company for new-job alerts (idempotent; cannot follow your own company)",
+        "x-roles": [
+          "seeker",
+          "company",
+          "admin"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "companyId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "companyId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated company + your followed companies"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Cannot follow your own company"
+          },
+          "404": {
+            "description": "Company not found"
+          },
+          "422": {
+            "description": "companyId is required"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Unfollow a company (idempotent)",
+        "x-roles": [
+          "seeker",
+          "company",
+          "admin"
+        ],
+        "parameters": [
+          {
+            "name": "companyId",
+            "in": "query",
+            "description": "Company id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated company + your followed companies"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "404": {
+            "description": "Company not found"
+          },
+          "422": {
+            "description": "companyId is required"
           }
         }
       }
     },
     "/api/auth/register": {
       "post": {
-        "summary": "Register as seeker or company",
+        "summary": "Register a seeker or company account (returns JWT)",
+        "x-roles": [
+          "guest"
+        ],
         "responses": {
           "201": {
-            "description": "OK"
+            "description": "Account + token"
           },
-          "401": {
-            "description": "Unauthenticated"
-          },
-          "403": {
-            "description": "Forbidden by RBAC"
+          "409": {
+            "description": "Email already registered"
           },
           "422": {
             "description": "Validation error"
@@ -258,38 +485,326 @@
                     "type": "string"
                   },
                   "role": {
-                    "type": "string"
+                    "type": "string",
+                    "enum": [
+                      "seeker",
+                      "company"
+                    ]
                   },
                   "company": {
                     "type": "string"
+                  },
+                  "skills": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
                   }
-                }
+                },
+                "required": [
+                  "name",
+                  "email",
+                  "password",
+                  "role"
+                ]
               }
             }
           }
         }
       }
     },
-    "/api/applications": {
-      "get": {
-        "summary": "My applications (seeker)",
+    "/api/auth/login": {
+      "post": {
+        "summary": "Sign in (returns JWT)",
+        "x-roles": [
+          "guest"
+        ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "Token + user"
           },
           "401": {
-            "description": "Unauthenticated"
+            "description": "Invalid credentials"
           },
-          "403": {
-            "description": "Forbidden by RBAC"
+          "429": {
+            "description": "Too many failed attempts (rate limited)"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email",
+                  "password"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "summary": "Sign out (stateless: discard the token)",
+        "x-roles": [
+          "seeker",
+          "company",
+          "admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "Signed out"
+          },
+          "401": {
+            "description": "Guest"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "summary": "Current user profile from the database",
+        "x-roles": [
+          "seeker",
+          "company",
+          "admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "User"
+          },
+          "401": {
+            "description": "Guest"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "patch": {
+        "summary": "Update own profile (name, skills, headline, location, website)",
+        "x-roles": [
+          "seeker",
+          "company",
+          "admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated user"
+          },
+          "401": {
+            "description": "Guest"
           },
           "422": {
             "description": "Validation error"
           }
         },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "skills": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "headline": {
+                    "type": "string"
+                  },
+                  "location": {
+                    "type": "string"
+                  },
+                  "website": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/auth/forgot-password": {
+      "post": {
+        "summary": "Request a password-reset link (enumeration-safe: same response whether the account exists; rate-limited)",
         "x-roles": [
-          "seeker"
+          "guest"
         ],
+        "responses": {
+          "200": {
+            "description": "Generic acknowledgement + mailProviderConfigured"
+          },
+          "422": {
+            "description": "Invalid email"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/reset-password": {
+      "post": {
+        "summary": "Set a new password with a single-use reset token (1h expiry; revokes earlier sessions)",
+        "x-roles": [
+          "guest"
+        ],
+        "responses": {
+          "200": {
+            "description": "Password updated"
+          },
+          "400": {
+            "description": "Invalid or expired token"
+          },
+          "422": {
+            "description": "Password too short"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "token",
+                  "password"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/verify-email": {
+      "post": {
+        "summary": "Verify an email address with a single-use verification token (24h expiry)",
+        "x-roles": [
+          "guest"
+        ],
+        "responses": {
+          "200": {
+            "description": "Email verified"
+          },
+          "400": {
+            "description": "Invalid or expired token"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "token"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/resend-verification": {
+      "post": {
+        "summary": "Resend the verification link for the signed-in account (rate-limited; honest queued status without a mail provider)",
+        "x-roles": [
+          "seeker",
+          "company",
+          "admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "Sent or queued status"
+          },
+          "401": {
+            "description": "Guest"
+          },
+          "429": {
+            "description": "Too many requests"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/applications": {
+      "get": {
+        "summary": "Seeker: own applications. Company: applicants to own jobs. Admin: all.",
+        "x-roles": [
+          "seeker",
+          "company",
+          "admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "Applications"
+          },
+          "401": {
+            "description": "Guest"
+          }
+        },
         "security": [
           {
             "bearerAuth": []
@@ -297,29 +812,30 @@
         ]
       },
       "post": {
-        "summary": "Apply to a job (seeker only)",
-        "responses": {
-          "201": {
-            "description": "OK"
-          },
-          "401": {
-            "description": "Unauthenticated"
-          },
-          "403": {
-            "description": "Forbidden by RBAC"
-          },
-          "422": {
-            "description": "Validation error"
-          }
-        },
+        "summary": "Apply to an open job (seeker only)",
         "x-roles": [
           "seeker"
         ],
-        "security": [
-          {
-            "bearerAuth": []
+        "responses": {
+          "201": {
+            "description": "Application created"
+          },
+          "401": {
+            "description": "Guest"
+          },
+          "403": {
+            "description": "Company/admin"
+          },
+          "404": {
+            "description": "Open job not found"
+          },
+          "409": {
+            "description": "Already applied"
+          },
+          "422": {
+            "description": "Cover too short"
           }
-        ],
+        },
         "requestBody": {
           "required": true,
           "content": {
@@ -333,32 +849,424 @@
                   "cover": {
                     "type": "string"
                   }
-                }
+                },
+                "required": [
+                  "jobId",
+                  "cover"
+                ]
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
       },
       "patch": {
-        "summary": "Move application stage (company/admin)",
-        "responses": {
-          "200": {
-            "description": "OK"
-          },
-          "401": {
-            "description": "Unauthenticated"
-          },
-          "403": {
-            "description": "Forbidden by RBAC"
-          },
-          "422": {
-            "description": "Validation error"
-          }
-        },
+        "summary": "Withdraw own application {action:'withdraw'} (seeker) or advance stage (company/admin)",
         "x-roles": [
+          "seeker",
           "company",
           "admin"
         ],
+        "responses": {
+          "200": {
+            "description": "Updated application"
+          },
+          "401": {
+            "description": "Guest"
+          },
+          "403": {
+            "description": "Wrong role/owner"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Withdrawn/Hired conflict"
+          },
+          "422": {
+            "description": "Bad stage"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "withdraw"
+                    ]
+                  },
+                  "stage": {
+                    "type": "string",
+                    "enum": [
+                      "Applied",
+                      "Screening",
+                      "Interview",
+                      "Offer",
+                      "Hired",
+                      "Rejected",
+                      "Withdrawn"
+                    ]
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/saved": {
+      "get": {
+        "summary": "Saved jobs (seeker only)",
+        "x-roles": [
+          "seeker"
+        ],
+        "responses": {
+          "200": {
+            "description": "Saved ids + jobs"
+          },
+          "401": {
+            "description": "Guest"
+          },
+          "403": {
+            "description": "Company/admin"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Toggle saved job (seeker only)",
+        "x-roles": [
+          "seeker"
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated saved list"
+          },
+          "404": {
+            "description": "Job not found"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "jobId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "jobId"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "summary": "Remove a saved job",
+        "x-roles": [
+          "seeker"
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated saved list"
+          }
+        },
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "query",
+            "description": "Job id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/alerts": {
+      "get": {
+        "summary": "My job alerts (seeker only)",
+        "x-roles": [
+          "seeker"
+        ],
+        "responses": {
+          "200": {
+            "description": "Alerts"
+          },
+          "401": {
+            "description": "Guest"
+          },
+          "403": {
+            "description": "Company/admin"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create a job alert",
+        "x-roles": [
+          "seeker"
+        ],
+        "responses": {
+          "201": {
+            "description": "Alerts"
+          },
+          "422": {
+            "description": "Keyword required"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "keyword": {
+                    "type": "string"
+                  },
+                  "category": {
+                    "type": "string"
+                  },
+                  "location": {
+                    "type": "string"
+                  },
+                  "remoteOnly": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "keyword"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "summary": "Delete own job alert",
+        "x-roles": [
+          "seeker"
+        ],
+        "responses": {
+          "200": {
+            "description": "Alerts"
+          },
+          "404": {
+            "description": "Alert not found"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "description": "Alert id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/admin": {
+      "get": {
+        "summary": "Platform stats, pending jobs, users, latest applications (admin only)",
+        "x-roles": [
+          "admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "Admin data"
+          },
+          "401": {
+            "description": "Guest"
+          },
+          "403": {
+            "description": "Non-admin"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "patch": {
+        "summary": "Moderate a job: status and/or featured (admin only)",
+        "x-roles": [
+          "admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated job"
+          },
+          "403": {
+            "description": "Non-admin"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Bad status"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "jobId": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "pending",
+                      "open",
+                      "closed"
+                    ]
+                  },
+                  "featured": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "jobId"
+                ]
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "summary": "Remove a job (admin only)",
+        "x-roles": [
+          "admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "query",
+            "description": "Job id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/notifications": {
+      "get": {
+        "summary": "My in-app notifications + unread count",
+        "x-roles": [
+          "seeker",
+          "company",
+          "admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "Notifications"
+          },
+          "401": {
+            "description": "Guest"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
+      "patch": {
+        "summary": "Mark one ({id}) or all ({all:true}) notifications read",
+        "x-roles": [
+          "seeker",
+          "company",
+          "admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "Notifications"
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "422": {
+            "description": "Bad request"
+          }
+        },
         "security": [
           {
             "bearerAuth": []
@@ -374,151 +1282,45 @@
                   "id": {
                     "type": "string"
                   },
-                  "stage": {
-                    "type": "string"
+                  "all": {
+                    "type": "boolean"
                   }
                 }
               }
             }
           }
         }
-      }
-    },
-    "/api/saved": {
-      "get": {
-        "summary": "My saved jobs (seeker)",
-        "responses": {
-          "200": {
-            "description": "OK"
-          },
-          "401": {
-            "description": "Unauthenticated"
-          },
-          "403": {
-            "description": "Forbidden by RBAC"
-          },
-          "422": {
-            "description": "Validation error"
-          }
-        },
-        "x-roles": [
-          "seeker"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ]
       },
-      "post": {
-        "summary": "Toggle saved job (seeker)",
-        "responses": {
-          "200": {
-            "description": "OK"
-          },
-          "401": {
-            "description": "Unauthenticated"
-          },
-          "403": {
-            "description": "Forbidden by RBAC"
-          },
-          "422": {
-            "description": "Validation error"
-          }
-        },
+      "delete": {
+        "summary": "Delete a notification",
         "x-roles": [
-          "seeker"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "jobId": {
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/admin": {
-      "get": {
-        "summary": "Platform stats + pending jobs (admin only)",
-        "responses": {
-          "200": {
-            "description": "OK"
-          },
-          "401": {
-            "description": "Unauthenticated"
-          },
-          "403": {
-            "description": "Forbidden by RBAC"
-          },
-          "422": {
-            "description": "Validation error"
-          }
-        },
-        "x-roles": [
+          "seeker",
+          "company",
           "admin"
         ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ]
-      },
-      "patch": {
-        "summary": "Moderate a job: approve/close (admin only)",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "Notifications"
           },
-          "401": {
-            "description": "Unauthenticated"
-          },
-          "403": {
-            "description": "Forbidden by RBAC"
-          },
-          "422": {
-            "description": "Validation error"
+          "404": {
+            "description": "Not found"
           }
         },
-        "x-roles": [
-          "admin"
-        ],
         "security": [
           {
             "bearerAuth": []
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "jobId": {
-                    "type": "string"
-                  },
-                  "status": {
-                    "type": "string"
-                  }
-                }
-              }
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "description": "Notification id",
+            "schema": {
+              "type": "string"
             }
           }
-        }
+        ]
       }
     }
   }

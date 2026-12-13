@@ -4,7 +4,7 @@ services:
     container_name: hireloom-db
     environment:
       POSTGRES_USER: hireloom
-      POSTGRES_PASSWORD: hireloom_dev_only
+      POSTGRES_PASSWORD: hireloom
       POSTGRES_DB: hireloom
     ports:
       - "5432:5432"
