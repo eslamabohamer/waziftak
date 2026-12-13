@@ -31,15 +31,33 @@ export default async function handler(req, res) {
                 expired, complete, health, created_at
          FROM hireloom.ingest_runs
          ORDER BY source, created_at DESC`);
-      sources = runs.rows.map((run) => ({
-        source: run.source,
-        lastRunAt: run.created_at,
-        received: Number(run.received), inserted: Number(run.inserted),
-        updated: Number(run.updated), expired: Number(run.expired),
-        complete: Boolean(run.complete),
-        health: run.health || null,
-        alert: run.health?.status === 'alert' || (run.health?.consecutiveFailures || 0) >= 3,
-      })).sort((a, b) => String(b.lastRunAt).localeCompare(String(a.lastRunAt)));
+      // A source is alerting when its latest run brought nothing, was
+      // incomplete with nothing, went stale (bot tiers run every
+      // 2–30 min, so >2h silence means it stopped refreshing), or the
+      // aggregator health snapshot itself reports failures. Previously
+      // dead sources (khamsat/mostaql/workable at 0) showed alert:false.
+      const now = Date.now();
+      sources = runs.rows.map((run) => {
+        const received = Number(run.received);
+        const complete = Boolean(run.complete);
+        const ageMs = now - new Date(run.created_at).getTime();
+        const reasons = [];
+        if (run.health?.status === 'alert') reasons.push('health-alert');
+        if ((run.health?.consecutiveFailures || 0) >= 3) reasons.push('consecutive-failures');
+        if (received === 0) reasons.push('zero-received');
+        if (!complete && received === 0) reasons.push('incomplete-empty');
+        if (Number.isFinite(ageMs) && ageMs > 2 * 60 * 60 * 1000) reasons.push('stale');
+        return {
+          source: run.source,
+          lastRunAt: run.created_at,
+          received, inserted: Number(run.inserted),
+          updated: Number(run.updated), expired: Number(run.expired),
+          complete,
+          health: run.health || null,
+          alert: reasons.length > 0,
+          alertReasons: reasons,
+        };
+      }).sort((a, b) => String(b.lastRunAt).localeCompare(String(a.lastRunAt)));
     } catch { /* ingest_runs may not exist on a brand-new DB */ }
     return send(res, 200, {
       ok: true, database: 'connected', seeded: Boolean(row.seeded),

@@ -54,6 +54,32 @@ export function sourceLabel(source?: string | null): string {
   const site = source.replace(/^browser-/, '');
   return site.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 }
+
+/**
+ * Label for the apply button's destination. The aggregating source is
+ * not always where the button goes (Telegram posts often link out to a
+ * job site), so naming the source would mislead: return the source
+ * label only when the apply URL actually lives on that source's domain,
+ * else null and the UI says "apply on the original listing".
+ */
+export function applyDestinationLabel(job: { source?: string; applyUrl?: string | null }): string | null {
+  if (!job.applyUrl) return null;
+  let host = '';
+  try { host = new URL(job.applyUrl).hostname.replace(/^www\./, ''); } catch { return null; }
+  const domains: Record<string, string[]> = {
+    telegram: ['t.me', 'telegram.me', 'telegram.org'],
+    jobspresso: ['jobspresso.co'], 'browser-jobspresso': ['jobspresso.co'],
+    weworkremotely: ['weworkremotely.com'], remoteok: ['remoteok.com'],
+    remotive: ['remotive.com'], himalayas: ['himalayas.app'],
+    workingnomads: ['workingnomads.com'], cryptojobslist: ['cryptojobslist.com'],
+    mostaql: ['mostaql.com'], khamsat: ['khamsat.com'],
+    hackernews: ['news.ycombinator.com'],
+  };
+  const known = job.source ? domains[job.source] : undefined;
+  if (known) return known.some((d) => host === d || host.endsWith(`.${d}`))
+    ? sourceLabel(job.source) : null;
+  return sourceLabel(job.source);
+}
 export interface Application {
   id: string; jobId: string; seekerId?: string; seekerEmail: string;
   seekerName: string; cover: string; stage: string; appliedDaysAgo: number;

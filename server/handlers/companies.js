@@ -1,5 +1,6 @@
 import {
-  authUserChecked, body, ensureDb, handle, mapCompany, query, requireAuth, send,
+  authUserChecked, body, ensureDb, handle, mapCompany, placeholderCompanySql,
+  query, requireAuth, send,
 } from './_lib.js';
 
 // Companies + company follows (LinkedIn-style company alerts), kept in this
@@ -72,14 +73,18 @@ export default handle(async (req, res) => {
     const offset = url.searchParams.has('offset')
       ? Math.max(0, Math.floor(Number(url.searchParams.get('offset') || 0) || 0))
       : (requestedPage - 1) * limit;
+    // Directory lists real companies only: aggregator placeholder buckets
+    // ("Jobspresso listing", "Company hidden", …) are excluded from the
+    // list and its total (direct ?id= lookup above still resolves them).
+    const notPlaceholder = `NOT ${placeholderCompanySql('c')}`;
     const where = q
-      ? `WHERE c.name ILIKE '%' || $2 || '%' OR c.industry ILIKE '%' || $2 || '%'
-           OR c.hq ILIKE '%' || $2 || '%'`
-      : '';
+      ? `WHERE ${notPlaceholder} AND (c.name ILIKE '%' || $2 || '%'
+           OR c.industry ILIKE '%' || $2 || '%' OR c.hq ILIKE '%' || $2 || '%')`
+      : `WHERE ${notPlaceholder}`;
     const countWhere = q
-      ? `WHERE c.name ILIKE '%' || $1 || '%' OR c.industry ILIKE '%' || $1 || '%'
-           OR c.hq ILIKE '%' || $1 || '%'`
-      : '';
+      ? `WHERE ${notPlaceholder} AND (c.name ILIKE '%' || $1 || '%'
+           OR c.industry ILIKE '%' || $1 || '%' OR c.hq ILIKE '%' || $1 || '%')`
+      : `WHERE ${notPlaceholder}`;
     const params = q ? [viewer?.id || null, q] : [viewer?.id || null];
     const [totalRow, r] = await Promise.all([
       query(`SELECT COUNT(*) AS total FROM hireloom.companies c ${countWhere}`, q ? [q] : []),

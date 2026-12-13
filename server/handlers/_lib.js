@@ -559,11 +559,57 @@ async function bootstrapAdmin(q) {
   const fp = crypto.createHash('sha256').update(`${email}:${password}`).digest('hex');
   const done = await q(`SELECT value FROM hireloom.meta WHERE key = 'admin_bootstrap_fp'`);
   if (done.rows[0]?.value === fp) return;
-  await q(`INSERT INTO hireloom.users (id,name,email,password_hash,role,company_id,skills,email_verified_at)
-    VALUES ('u-admin','Waziftak Admin',$1,$2,'admin',NULL,'{}',now())
-    ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash,
-      role = 'admin', token_version = hireloom.users.token_version + 1`,
-    [email, hashPassword(password)]);
+
+  // The seeded administrator has the stable id `u-admin`, but the operator
+  // may rotate its email through ADMIN_BOOTSTRAP_EMAIL. An INSERT with
+  // ON CONFLICT(email) is not enough in that case: the proposed row still
+  // collides with the existing primary key, aborting ensureDb's transaction
+  // and taking every DB-backed endpoint down. Resolve both identities first
+  // (ensureDb serializes initialization with an advisory lock in production).
+  const existing = await q(
+    `SELECT id, email FROM hireloom.users
+      WHERE id = 'u-admin' OR lower(email) = $1
+      ORDER BY CASE WHEN id = 'u-admin' THEN 0 ELSE 1 END`,
+    [email]);
+  const seededAdmin = existing.rows.find((row) => row.id === 'u-admin');
+  const emailOwner = existing.rows.find((row) => String(row.email).toLowerCase() === email);
+  const passwordHash = hashPassword(password);
+
+  if (seededAdmin && emailOwner && seededAdmin.id !== emailOwner.id) {
+    // Both identities exist as different rows. Promote the account that owns
+    // the configured email and lock/demote the stale seeded administrator so
+    // there is still exactly one bootstrap-controlled admin login.
+    await q(
+      `UPDATE hireloom.users
+          SET password_hash = $2, role = 'admin', company_id = NULL,
+              email_verified_at = COALESCE(email_verified_at, now()),
+              token_version = token_version + 1
+        WHERE id = $1`,
+      [emailOwner.id, passwordHash]);
+    await q(
+      `UPDATE hireloom.users
+          SET password_hash = $1, role = 'seeker',
+              token_version = token_version + 1
+        WHERE id = 'u-admin'`,
+      [hashPassword(crypto.randomUUID())]);
+  } else if (seededAdmin || emailOwner) {
+    // Normal rotation path: update the existing row in place, including its
+    // email when this is the seeded u-admin account under an old address.
+    const target = seededAdmin || emailOwner;
+    await q(
+      `UPDATE hireloom.users
+          SET email = $2, password_hash = $3, role = 'admin', company_id = NULL,
+              email_verified_at = COALESCE(email_verified_at, now()),
+              token_version = token_version + 1
+        WHERE id = $1`,
+      [target.id, email, passwordHash]);
+  } else {
+    await q(
+      `INSERT INTO hireloom.users (id,name,email,password_hash,role,company_id,skills,email_verified_at)
+       VALUES ('u-admin','Waziftak Admin',$1,$2,'admin',NULL,'{}',now())`,
+      [email, passwordHash]);
+  }
+
   await q(`INSERT INTO hireloom.meta (key, value) VALUES ('admin_bootstrap_fp', $1)
            ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [fp]);
 }
@@ -815,6 +861,28 @@ export const JOB_COUNTRY_SQL = 'j.derived_country';
 export const JOB_CITY_SQL = 'j.derived_city';
 export const JOB_SUBCATEGORY_SQL = 'j.derived_subcategory';
 export const JOB_POSTED_SQL = `COALESCE(j.published_at, j.created_at)`;
+
+// The same board can arrive through two channels (Jobspresso RSS as
+// `jobspresso` and the browser bot as `browser-jobspresso`). Facets,
+// filters and source counts must treat them as ONE source, otherwise the
+// UI shows the same label twice with split counts (20 + 19).
+export const SOURCE_ALIASES = { 'browser-jobspresso': 'jobspresso' };
+export const canonicalSource = (s) => SOURCE_ALIASES[s] || s;
+export const expandSourceFilter = (sources) => [...new Set(sources.flatMap((s) => {
+  const canon = canonicalSource(s);
+  return [canon, ...Object.keys(SOURCE_ALIASES).filter((a) => SOURCE_ALIASES[a] === canon)];
+}))];
+export const JOB_SOURCE_SQL = `CASE WHEN j.source = 'browser-jobspresso' THEN 'jobspresso' ELSE j.source END`;
+
+// Aggregator fallbacks that are not real companies ("Jobspresso listing",
+// "Company hidden", freelance-request buckets…). They stay attached to
+// their jobs for attribution but must not inflate the company directory
+// or the hero company count. `alias` is the companies table alias.
+export const placeholderCompanySql = (alias = 'c') => `(
+  lower(${alias}.name) LIKE '% listing'
+  OR ${alias}.name IN ('Company hidden', 'GlobalJobs org',
+    'منظمة دولية عبر GlobalJobs', 'مشروع عمل حر على مستقل', 'طلب خدمة على خمسات')
+)`;
 
 // Owner identity is private: only the owner themselves and admins see
 // ownerId/ownerEmail. Public/seeker responses omit both fields entirely

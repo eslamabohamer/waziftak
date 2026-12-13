@@ -556,6 +556,23 @@ moderation, withdraw/re-apply, faceted filters/facets and owner-identity privacy
 (153 checks: SEO, accessibility hooks, OpenAPI coverage, schema, real-data
 wiring).
 
+## Data-honesty fixes (2026-12-13 cycle)
+
+- **Canonical sources:** a board arriving through two channels (Jobspresso
+  RSS `jobspresso` + browser bot `browser-jobspresso`) is now ONE source in
+  facets, the `source=` filter and the hero source count — no more the same
+  label twice with split counts.
+- **Placeholder companies** ("Jobspresso listing", "Company hidden",
+  freelance-request buckets…) stay attached to their jobs for attribution
+  but are excluded from the company directory and the hero company count.
+- **Source-health alerts:** `/api/health` now flags a source (`alert` +
+  `alertReasons`) when its latest run received 0, was incomplete-empty,
+  went stale (>2h; bot tiers run every 2–30 min), or the aggregator
+  snapshot reports failures — dead sources no longer report `ok`.
+- **Honest apply button:** the button names the aggregating source only
+  when the apply URL actually lives on that source's domain; otherwise it
+  says "Apply on the original listing" (Telegram posts often link out).
+
 ## Development roadmap (ordered)
 
 From the shared professionalism roadmap (`../ROADMAP.md`) and the platform

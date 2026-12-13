@@ -83,6 +83,28 @@ test('health: connected, schema seeded once with starter content', async () => {
   assert.deepEqual(again.json.counts, r.json.counts);
 });
 
+test('health: dead/stale sources alert with reasons, healthy source does not', async () => {
+  await query(
+    `INSERT INTO hireloom.ingest_runs (id, source, received, inserted, updated, expired, complete, created_at)
+     VALUES ('run-dead', 'khamsat', 0, 0, 0, 25, false, now()),
+            ('run-alive', 'remoteok', 99, 3, 96, 0, true, now()),
+            ('run-stale', 'globaljobs', 150, 150, 0, 0, true, now() - interval '5 hours')`);
+  try {
+    const r = await call(healthHandler, { url: '/api/health' });
+    assert.equal(r.status, 200);
+    assert.ok(r.json.sourceAlerts.includes('khamsat'));
+    assert.ok(r.json.sourceAlerts.includes('globaljobs'));
+    assert.ok(!r.json.sourceAlerts.includes('remoteok'));
+    const dead = r.json.sources.find((s) => s.source === 'khamsat');
+    assert.ok(dead.alertReasons.includes('zero-received'));
+    assert.ok(dead.alertReasons.includes('incomplete-empty'));
+    const stale = r.json.sources.find((s) => s.source === 'globaljobs');
+    assert.deepEqual(stale.alertReasons, ['stale']);
+  } finally {
+    await query(`DELETE FROM hireloom.ingest_runs WHERE id IN ('run-dead','run-alive','run-stale')`);
+  }
+});
+
 test('passwords are scrypt-hashed in the database, never returned', async () => {
   const r = await query('SELECT password_hash FROM hireloom.users WHERE email = $1', [STARTER.seeker[0]]);
   assert.match(r.rows[0].password_hash, /^scrypt\$/);

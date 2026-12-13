@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
 import { __setDbForTests, ensureDb, query } from '../server/handlers/_lib.js';
 import jobsHandler from '../server/handlers/jobs.js';
+import companiesHandler from '../server/handlers/companies.js';
 import { loginHandler } from '../server/handlers/_auth-handlers.js';
 
 process.env.SEED_ADMIN_PASSWORD = 'TestAdmin!123';
@@ -328,4 +329,37 @@ test('direct id lookup and freelance listing separation', async () => {
   assert.deepEqual(many.json.jobs.map((j) => j.id), ['j12', 'j11']);
   assert.equal((await get('listing=freelance')).json.total, 0);
   assert.equal((await get('listing=bogus')).status, 422);
+});
+
+test('canonical source: jobspresso RSS + browser channel are one facet/filter; placeholder companies excluded', async () => {
+  await query(
+    `INSERT INTO hireloom.companies (id, name, tagline, industry, size, hq, hue, about)
+     VALUES ('ph1', 'Jobspresso listing', 'External listing', 'Other', '', 'Remote', '200',
+             'Aggregator placeholder bucket, not a real company.')`);
+  const insert = (row) => query(
+    `INSERT INTO hireloom.jobs (id, company_id, owner_id, title, category, location, type,
+       remote, salary_min, salary_max, skills, description, status, source, external_id,
+       published_at, created_at)
+     VALUES ($1,$2,'u-company',$3,'Engineering','Remote','Full-time',true,NULL,NULL,
+       ARRAY['Go'],'A real aggregated listing used to verify canonical source handling end to end.',
+       'open',$4,$5,now(),now())`, row);
+  await insert(['x4', 'northwind', 'Browser Channel Role', 'browser-jobspresso', 'bj-1']);
+  await insert(['x5', 'ph1', 'RSS Channel Role', 'jobspresso', 'jp-1']);
+  try {
+    const r = await get('status=open&limit=1');
+    const jp = r.json.facets.sources.filter((x) => x.value.includes('jobspresso'));
+    assert.deepEqual(jp, [{ value: 'jobspresso', count: 2 }]); // one merged facet
+    assert.equal(r.json.stats.sources, 4); // hireloom, remoteok, remotive, jobspresso
+    assert.equal(r.json.stats.companies, 6); // placeholder bucket not counted
+    const filtered = await get('source=jobspresso&limit=100');
+    assert.deepEqual(ids(filtered).sort(), ['x4', 'x5']); // both channels match
+    const dir = await call(companiesHandler, { url: '/api/companies?limit=100' });
+    assert.equal(dir.json.total, 6);
+    assert.ok(!dir.json.companies.some((c) => c.id === 'ph1'));
+    const direct = await call(companiesHandler, { url: '/api/companies?id=ph1' });
+    assert.equal(direct.status, 200); // attribution lookup still resolves
+  } finally {
+    await query(`DELETE FROM hireloom.jobs WHERE id IN ('x4','x5')`);
+    await query(`DELETE FROM hireloom.companies WHERE id = 'ph1'`);
+  }
 });

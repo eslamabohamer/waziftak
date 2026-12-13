@@ -1,8 +1,9 @@
 import {
   JOB_CITY_SQL, JOB_COUNTRY_SQL, JOB_LANGUAGE_SQL, JOB_LEVEL_SQL, JOB_POSTED_SQL,
-  JOB_SELECT, JOB_SUBCATEGORY_SQL, JOB_WORK_MODE_SQL,
-  authUserChecked, body, cleanSkills, ensureDb, getUserRow, handle,
-  mapJob, newId, notify, notifyFollowers, query, requireAuth, send, slugify,
+  JOB_SELECT, JOB_SOURCE_SQL, JOB_SUBCATEGORY_SQL, JOB_WORK_MODE_SQL,
+  authUserChecked, body, cleanSkills, ensureDb, expandSourceFilter, getUserRow,
+  handle, mapJob, newId, notify, notifyFollowers, placeholderCompanySql, query,
+  requireAuth, send, slugify,
 } from './_lib.js';
 
 const TYPES = ['Full-time', 'Part-time', 'Contract', 'Internship'];
@@ -154,7 +155,9 @@ export default handle(async (req, res) => {
       }
     }
     const sources = multi('source');
-    if (sources.length) add('sources', 'j.source = ANY(?)', [sources]);
+    // Canonical source filter: source=jobspresso also matches the
+    // browser-bot channel (browser-jobspresso) — one board, one filter.
+    if (sources.length) add('sources', 'j.source = ANY(?)', [expandSourceFilter(sources)]);
     // Freelance service requests (Khamsat/Mostaql) live in their own
     // section and never dominate the jobs board. Explicit source filter
     // for those sources still works.
@@ -270,12 +273,14 @@ export default handle(async (req, res) => {
       query(`SELECT COUNT(*) AS total ${FROM} ${mainWhere.sql}`, mainWhere.params),
       query(`SELECT (SELECT COUNT(*) FROM hireloom.jobs WHERE status = 'open' AND COALESCE(source,'') NOT IN ('khamsat','mostaql')) AS open_jobs,
                     (SELECT COUNT(*) FROM hireloom.jobs WHERE status = 'open' AND source IN ('khamsat','mostaql')) AS freelance,
-                    (SELECT COUNT(*) FROM hireloom.companies) AS companies,
-                    (SELECT COUNT(DISTINCT source) FROM hireloom.jobs
+                    (SELECT COUNT(*) FROM hireloom.companies c
+                      WHERE NOT ${placeholderCompanySql('c')}) AS companies,
+                    (SELECT COUNT(DISTINCT CASE WHEN source = 'browser-jobspresso'
+                        THEN 'jobspresso' ELSE source END) FROM hireloom.jobs
                       WHERE status = 'open' AND source IS NOT NULL AND source <> '') AS sources`),
       query(`${JOB_SELECT} ${mainWhere.sql} ORDER BY ${order} LIMIT ${limit} OFFSET ${offset}`, pageParams),
       wantFacets ? Promise.all([
-        facetQuery('sources', 'j.source'),
+        facetQuery('sources', JOB_SOURCE_SQL),
         facetQuery('categories', 'j.category'),
         facetQuery('types', 'j.type'),
         facetQuery('workModes', JOB_WORK_MODE_SQL),

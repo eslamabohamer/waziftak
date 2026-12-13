@@ -25,7 +25,7 @@ ok(app.includes('role="alert"'), 'form errors announced');
 ok(app.includes('aria-pressed'), 'toggle buttons expose pressed state');
 ok(app.includes('Skip to content'), 'skip link');
 ok(!/demo|fictional/i.test(app), 'no demo/fictional labelling in UI');
-ok(!app.includes('STARTER_ACCOUNTS') && !/Adm[i]n123|Comp[a]ny123|Seek[e]r123/.test(app), 'no demo credentials in UI');
+ok(!app.includes('STARTER_ACCOUNTS') && !/Admin123|Company123|Seeker123/.test(app), 'no demo credentials in UI');
 ok(app.includes('وظيفتك | Waziftak') && app.includes('تطوير: إسلام أبو حمر') && app.includes('Developed by Eslam Abuhamer'),
   'brand وظيفتك | Waziftak + developer credit in footer/about');
 ok(!/>Hireloom</.test(app) && !app.includes('Hireloom home'), 'no legacy Hireloom brand in UI chrome');

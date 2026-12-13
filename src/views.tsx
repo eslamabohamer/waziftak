@@ -4,7 +4,7 @@
 // dashboard, alerts, post-job, API docs) so each source file stays small
 // enough to upload through the Vercel connector's per-file limit.
 import { useEffect, useRef, useState } from 'react';
-import { ALL_SKILLS, CATEGORIES, LOCATIONS, SOURCE_LABELS, sourceLabel, TYPES } from './data';
+import { ALL_SKILLS, CATEGORIES, LOCATIONS, SOURCE_LABELS, applyDestinationLabel, sourceLabel, TYPES } from './data';
 import type { Alert, AppNotification, Application, Company, Job, Role, User } from './data';
 import { Profile } from './Profile';
 import { apiFetch } from './api';
@@ -220,7 +220,7 @@ export function JobDetail({ job, allJobs, skills, role, saved, applied, withdraw
           <>
             <p className="hint" role="status">{lang === 'ar' ? <>هذه الوظيفة مجمّعة من <strong>{sourceLabel(job.source)}</strong> مع ذكر المصدر، والتقديم يتم على الإعلان الأصلي.</> : <>Aggregated from <strong>{sourceLabel(job.source)}</strong>; apply on the original listing.</>}</p>
             <div className="row">
-              <a className="btn solid" href={job.applyUrl} target="_blank" rel="noopener noreferrer" onClick={() => onSourceClick && onSourceClick(job)}>{tt.applyOn(sourceLabel(job.source))}</a>
+              <a className="btn solid" href={job.applyUrl} target="_blank" rel="noopener noreferrer" onClick={() => onSourceClick && onSourceClick(job)}>{applyDestinationLabel(job) ? tt.applyOn(applyDestinationLabel(job)) : tt.applyOriginal}</a>
               <button className="btn ghost" onClick={onSave} aria-pressed={saved}>{saved ? (lang === 'ar' ? '★ محفوظة' : '★ Saved') : (lang === 'ar' ? '☆ حفظ لاحقًا' : '☆ Save for later')}</button>
             </div>
           </>
