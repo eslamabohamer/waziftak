@@ -436,7 +436,18 @@ async function seed(q) {
        VALUES ($1,$2,$3,$4,$5,$6,$7,now()) ON CONFLICT (email) DO NOTHING`,
       [u.id, u.name, u.email.toLowerCase(), passwordHash, u.role, u.companyId || null, u.skills || []]);
   };
-  for (const u of STARTER_ACCOUNTS) await insertUser(u, hashPassword(u.password));
+  // SECURITY: starter accounts are locked with random hashes unless the
+  // operator explicitly provides seed passwords via environment (tests /
+  // first-boot provisioning). Known/demo passwords are never seeded.
+  const seedPasswords = {
+    admin: process.env.SEED_ADMIN_PASSWORD,
+    company: process.env.SEED_COMPANY_PASSWORD,
+    seeker: process.env.SEED_SEEKER_PASSWORD,
+  };
+  for (const u of STARTER_ACCOUNTS) {
+    const pw = seedPasswords[u.role];
+    await insertUser(u, hashPassword(pw && pw.length >= 12 ? pw : crypto.randomUUID()));
+  }
   // Recruiter/candidate starter rows share one hash of an unguessable random
   // password: they exist as job owners/applicants, not as shared logins.
   const lockedHash = hashPassword(crypto.randomUUID());
@@ -529,6 +540,34 @@ async function migrateSalaryGuard(q) {
 }
 
 /** Create schema + seed starter content once (idempotent, race-safe). */
+
+async function migrateContentFixes(q) {
+  const done = await q(`SELECT value FROM hireloom.meta WHERE key = 'content_fixes_v1'`);
+  if (done.rows.length) return;
+  await q(`UPDATE hireloom.jobs SET category = 'Legal'
+    WHERE category = 'Engineering'
+      AND (title ~* '(lawyer|legal|attorney|محامي|قانون|استشارة قانونية)'
+           OR description ~* '(lawyer|legal consultation|محامي|استشارة قانونية)')`);
+  await q(`INSERT INTO hireloom.meta (key, value) VALUES ('content_fixes_v1', now()::text)
+           ON CONFLICT (key) DO NOTHING`);
+}
+
+async function bootstrapAdmin(q) {
+  const email = String(process.env.ADMIN_BOOTSTRAP_EMAIL || '').trim().toLowerCase();
+  const password = String(process.env.ADMIN_BOOTSTRAP_PASSWORD || '');
+  if (!email || password.length < 12) return;
+  const fp = crypto.createHash('sha256').update(`${email}:${password}`).digest('hex');
+  const done = await q(`SELECT value FROM hireloom.meta WHERE key = 'admin_bootstrap_fp'`);
+  if (done.rows[0]?.value === fp) return;
+  await q(`INSERT INTO hireloom.users (id,name,email,password_hash,role,company_id,skills,email_verified_at)
+    VALUES ('u-admin','Waziftak Admin',$1,$2,'admin',NULL,'{}',now())
+    ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash,
+      role = 'admin', token_version = hireloom.users.token_version + 1`,
+    [email, hashPassword(password)]);
+  await q(`INSERT INTO hireloom.meta (key, value) VALUES ('admin_bootstrap_fp', $1)
+           ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [fp]);
+}
+
 export function ensureDb() {
   if (!readyPromise) {
     readyPromise = (async () => {
@@ -539,6 +578,8 @@ export function ensureDb() {
         await migrateAuthEmail(injected);
         await migrateRebrand(injected);
         await migrateSalaryGuard(injected);
+        await migrateContentFixes(injected);
+        await bootstrapAdmin(injected);
         return;
       }
       const client = await getPool().connect();
@@ -552,6 +593,8 @@ export function ensureDb() {
         await migrateAuthEmail((t, p) => client.query(t, p));
         await migrateRebrand((t, p) => client.query(t, p));
         await migrateSalaryGuard((t, p) => client.query(t, p));
+        await migrateContentFixes((t, p) => client.query(t, p));
+        await bootstrapAdmin((t, p) => client.query(t, p));
         await client.query('COMMIT');
       } catch (err) {
         try { await client.query('ROLLBACK'); } catch { /* already rolled back */ }

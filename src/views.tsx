@@ -4,7 +4,7 @@
 // dashboard, alerts, post-job, API docs) so each source file stays small
 // enough to upload through the Vercel connector's per-file limit.
 import { useEffect, useRef, useState } from 'react';
-import { ALL_SKILLS, CATEGORIES, LOCATIONS, SOURCE_LABELS, STARTER_ACCOUNTS, sourceLabel, TYPES } from './data';
+import { ALL_SKILLS, CATEGORIES, LOCATIONS, SOURCE_LABELS, sourceLabel, TYPES } from './data';
 import type { Alert, AppNotification, Application, Company, Job, Role, User } from './data';
 import { Profile } from './Profile';
 import { apiFetch } from './api';
@@ -46,19 +46,20 @@ export function JobCard({ job, companies, skills, saved, applied, withdrawn, onO
   const score = skills.length ? matchScore(skills, job.skills) : null;
   return (
     <article className={`card${job.featured ? ' featured' : ''}`}>
-      {job.featured && <span className="ribbon">Featured</span>}
+      {job.featured && <span className="ribbon">{lang === 'ar' ? 'مميزة' : 'Featured'}</span>}
       {job.isExternal && <span className="source-badge">{tt.via} <bdi>{sourceLabel(job.source)}</bdi></span>}
       <div className="card-top">
         <span className="avatar" style={{ background: (companies || []).find((c: Company) => c.id === job.companyId || c.name === job.company)?.hue || '#0c2b2e' }} aria-hidden="true">{job.company[0]}</span>
-        <div><h3><bdi>{job.title}</bdi></h3><p className="meta"><bdi>{job.company}</bdi> · <bdi>{job.location}</bdi>{job.remote && !/remote|عن بُعد|عن بعد/i.test(job.location || '') ? <> · {tt.remote}</> : ''}</p></div>
-        <MatchRing score={score} />
+        {(() => { const loc = [...new Set(String(job.location || '').split('·').map((x: string) => x.trim()).filter(Boolean))].join(' · '); return (
+        <div><h3><a href={`/jobs/${encodeURIComponent(job.id)}`} onClick={(e) => { e.preventDefault(); onOpen(); }}><bdi>{job.title}</bdi></a></h3><p className="meta"><bdi>{job.company}</bdi>{loc ? <> · <bdi>{loc}</bdi></> : ''}{job.remote && !/remote|عن بُعد|عن بعد/i.test(loc) ? <> · {tt.remote}</> : ''}</p></div>); })()}
+        {score !== null && <MatchRing score={score} />}
       </div>
-      <p className="salary">{salaryLabel(job, lang)} <span>· {lang === 'ar'
+      <p className="salary">{job.salaryMin ? <bdi dir="ltr">{salaryLabel(job, lang)}</bdi> : null} <span>{job.salaryMin ? '· ' : ''}{lang === 'ar'
         ? ({ 'Full-time': 'دوام كامل', 'Part-time': 'دوام جزئي', Contract: 'عقد', Internship: 'تدريب' } as any)[job.type] || job.type
         : job.type}</span></p>
       <ul className="chips small">{job.skills.slice(0, 6).map((s: string) => <li key={s} className={skills.map((x: string) => x.toLowerCase()).includes(s.toLowerCase()) ? 'hit' : ''}>{s}</li>)}
         {job.skills.length > 6 && <li aria-label={`${job.skills.length - 6} more skills`}>+{job.skills.length - 6}</li>}</ul>
-      <p className="meta">{job.postedDaysAgo === 0 ? tt.postedToday : tt.postedAgo(job.postedDaysAgo)} · <bdi>{job.applicants}</bdi> {tt.applicants} · {categoryLabel(job.category, lang || 'en')}</p>
+      <p className="meta">{job.postedDaysAgo === 0 ? tt.postedToday : tt.postedAgo(job.postedDaysAgo)}{job.applicants > 0 ? <> · <bdi>{job.applicants}</bdi> {tt.applicants}</> : null} · {categoryLabel(job.category, lang || 'en')}</p>
       <div className="card-actions">
         <button className="btn solid" onClick={onOpen}>{tt.viewApply}</button>
         <button className="btn ghost" onClick={onSave} aria-pressed={saved} aria-label={`${saved ? 'Unsave' : 'Save'} ${job.title}`}>{saved ? `★ ${tt.saved}` : `☆ ${tt.save}`}</button>
@@ -67,20 +68,22 @@ export function JobCard({ job, companies, skills, saved, applied, withdrawn, onO
             aria-label={`${compared ? 'Remove' : 'Add'} ${job.title} ${compared ? 'from' : 'to'} comparison`}>{compared ? `⇄ ${tt.comparing}` : `⇄ ${tt.compare}`}</button>
         )}
         {applied && <span className="applied-badge">{tt.applied}</span>}
-        {!applied && withdrawn && <span className="withdrawn-badge">Withdrawn — you can re-apply</span>}
+        {!applied && withdrawn && <span className="withdrawn-badge">{lang === 'ar' ? 'تم السحب — يمكنك إعادة التقديم' : 'Withdrawn — you can re-apply'}</span>}
       </div>
     </article>
   );
 }
 
-export function CompareSection({ selected, skills, signedInSeeker, onRemove, onClear, onOpen }: any) {
+export function CompareSection({ selected, skills, signedInSeeker, onRemove, onClear, onOpen, lang }: any) {
+  const ar = lang === 'ar';
+  const ROW_AR: any = { Company: 'الشركة', 'Salary band': 'نطاق الراتب', 'Salary midpoint': 'وسيط الراتب', 'Your skill match': 'تطابق مهاراتك', 'Missing skills': 'المهارات الناقصة', Location: 'الموقع', 'Job type': 'نوع الدوام', Category: 'التصنيف', Applicants: 'المتقدمون', Posted: 'تاريخ النشر' };
   const entries = compareJobs(selected, skills);
   const rows = compareRows(selected, skills);
   return (
     <section className="compare" aria-labelledby="compare-heading">
       <div className="row between wrap">
-        <h2 id="compare-heading" tabIndex={-1}>Compare jobs side by side ({selected.length} of {COMPARE_MAX})</h2>
-        <button className="btn ghost" onClick={onClear}>Clear comparison</button>
+        <h2 id="compare-heading" tabIndex={-1}>{ar ? `مقارنة الوظائف جنبًا إلى جنب (${selected.length} من ${COMPARE_MAX})` : `Compare jobs side by side (${selected.length} of ${COMPARE_MAX})`}</h2>
+        <button className="btn ghost" onClick={onClear}>{ar ? 'مسح المقارنة' : 'Clear comparison'}</button>
       </div>
       <ul className="compare-chips" aria-label="Jobs selected for comparison">
         {selected.map((j: Job) => (
@@ -91,17 +94,17 @@ export function CompareSection({ selected, skills, signedInSeeker, onRemove, onC
         ))}
       </ul>
       {selected.length < 2 ? (
-        <p className="hint" role="status">Pick at least one more open job with its “⇄ Compare” button and the side-by-side table will appear here. You can compare up to {COMPARE_MAX} jobs at a time.</p>
+        <p className="hint" role="status">{ar ? `اختر وظيفة مفتوحة أخرى بزر «⇄ مقارنة» وسيظهر الجدول هنا. يمكنك مقارنة حتى ${COMPARE_MAX} وظائف.` : `Pick at least one more open job and the table will appear here. Up to ${COMPARE_MAX} jobs.`}</p>
       ) : (
         <>
           <p className="hint">
-            “★ Best” marks the strongest value in each comparable row (highest salary midpoint and skill match, fewest applicants, newest posting) — ties share the mark.
-            {!signedInSeeker && ' Sign in as a job seeker to see your personal skill-match % and missing skills here.'}
-            {signedInSeeker && skills.length === 0 && ' Add skills in your dashboard to see your personal skill-match % and missing skills here.'}
+{ar ? 'علامة «★ الأفضل» تشير لأقوى قيمة في كل صف.' : '“★ Best” marks the strongest value in each row.'}
+            {!signedInSeeker && (ar ? ' سجّل دخولك كباحث عن عمل لرؤية نسبة تطابقك والمهارات الناقصة.' : ' Sign in as a job seeker to see your match and missing skills.')}
+            {signedInSeeker && skills.length === 0 && (ar ? ' أضف مهاراتك من لوحة التحكم لرؤية نسبة تطابقك.' : ' Add skills in your dashboard to see your match.')}
           </p>
           <div className="compare-scroll" tabIndex={0} role="region" aria-label="Job comparison table, scrollable">
             <table className="compare-table">
-              <caption>Side-by-side comparison of {selected.length} open jobs</caption>
+              <caption>{ar ? `مقارنة ${selected.length} وظائف مفتوحة` : `Side-by-side comparison of ${selected.length} open jobs`}</caption>
               <thead>
                 <tr>
                   <th scope="col"><span className="sr-only">Attribute</span></th>
@@ -109,7 +112,7 @@ export function CompareSection({ selected, skills, signedInSeeker, onRemove, onC
                     <th key={j.id} scope="col">
                       <button className="link compare-title" onClick={() => onOpen(j.id)} aria-label={`View ${j.title} at ${j.company}`}>{j.title}</button>
                       <span className="compare-company">{j.company}</span>
-                      <button className="btn ghost compare-remove-btn" onClick={() => onRemove(j)} aria-label={`Remove ${j.title} from comparison`}>Remove</button>
+                      <button className="btn ghost compare-remove-btn" onClick={() => onRemove(j)} aria-label={`Remove ${j.title} from comparison`}>{ar ? 'إزالة' : 'Remove'}</button>
                     </th>
                   ))}
                 </tr>
@@ -117,11 +120,11 @@ export function CompareSection({ selected, skills, signedInSeeker, onRemove, onC
               <tbody>
                 {rows.map((row: any) => (
                   <tr key={row.key}>
-                    <th scope="row">{row.label}</th>
+                    <th scope="row">{ar ? (ROW_AR[row.label] || row.label) : row.label}</th>
                     {row.cells.map((c: any) => (
                       <td key={c.jobId} className={c.best ? 'best' : undefined}>
-                        {c.text}
-                        {c.best && <span className="best-badge" aria-label={`Best in this row: ${c.bestLabel}`}>★ Best — {c.bestLabel}</span>}
+                        {String(c.text).includes('$') ? <bdi dir="ltr">{c.text}</bdi> : c.text}
+                        {c.best && <span className="best-badge">★ {ar ? 'الأفضل' : 'Best'}</span>}
                       </td>
                     ))}
                   </tr>
@@ -151,27 +154,27 @@ export function JobDetail({ job, allJobs, skills, role, saved, applied, withdraw
       <div className="detail-head">
         <div>
           <h1 className="page-title">{job.title}</h1>
-          <p className="meta big"><button className="link" onClick={onCompany}>{job.company}</button> · {job.location}{job.remote ? ` · ${t.remote}` : ''} · {job.type} · {categoryLabel(job.category, lang || 'en')}</p>
-          <p className="salary big">{salaryLabel(job, lang)} <span>{job.isExternal
+          <p className="meta big"><button className="link" onClick={onCompany}><bdi>{job.company}</bdi></button> · <bdi>{[...new Set(String(job.location || '').split('·').map((x: string) => x.trim()).filter(Boolean))].join(' · ')}</bdi>{job.remote && !/remote|عن بُعد|عن بعد/i.test(job.location || '') ? ` · ${tt.remote}` : ''} · {lang === 'ar' ? ({ 'Full-time': 'دوام كامل', 'Part-time': 'دوام جزئي', Contract: 'عقد', Internship: 'تدريب' } as any)[job.type] || job.type : job.type} · {categoryLabel(job.category, lang || 'en')}</p>
+          <p className="salary big">{job.salaryMin ? <bdi dir="ltr">{salaryLabel(job, lang)}</bdi> : (lang === 'ar' ? 'الراتب غير معلن من المصدر' : 'Salary not published by source')} <span>{job.isExternal
             ? (lang === 'ar' ? <>مجمّعة من <bdi>{sourceLabel(job.source)}</bdi></> : `aggregated from ${sourceLabel(job.source)}`)
-            : (lang === 'ar' ? 'نطاق الراتب معلن من البداية' : 'salary band published upfront')}</span></p>
+            : (lang === 'ar' ? 'منشورة مباشرة على وظيفتك' : 'posted directly on Waziftak')}</span></p>
         </div>
-        <MatchRing score={score} />
+        {score !== null && <MatchRing score={score} />}
       </div>
       {job.status === 'open' && onToggleCompare && (
         <div className="row wrap compare-detail-actions">
           <button className={compareIds?.includes(job.id) ? 'btn compare-toggle on' : 'btn ghost'} onClick={() => onToggleCompare(job)}
             aria-pressed={Boolean(compareIds?.includes(job.id))}
             aria-label={`${compareIds?.includes(job.id) ? 'Remove' : 'Add'} ${job.title} ${compareIds?.includes(job.id) ? 'from' : 'to'} comparison`}>
-            {compareIds?.includes(job.id) ? '⇄ Comparing ✓ — tap to remove' : `⇄ Add to comparison (up to ${COMPARE_MAX} jobs)`}
+            {compareIds?.includes(job.id) ? (lang === 'ar' ? '⇄ تُقارن ✓ — اضغط للإزالة' : '⇄ Comparing ✓ — tap to remove') : (lang === 'ar' ? `⇄ أضف للمقارنة (حتى ${COMPARE_MAX} وظائف)` : `⇄ Add to comparison (up to ${COMPARE_MAX} jobs)`)}
           </button>
-          {(compareIds?.length || 0) >= 2 && <button className="btn solid" onClick={onViewCompare}>View comparison ({compareIds.length})</button>}
+          {(compareIds?.length || 0) >= 2 && <button className="btn solid" onClick={onViewCompare}>{lang === 'ar' ? `عرض المقارنة (${compareIds.length})` : `View comparison (${compareIds.length})`}</button>}
         </div>
       )}
       {companyFollow && onToggleFollow && (
         <div className="row wrap follow-row">
           <FollowButton company={companyFollow} user={user} onToggle={onToggleFollow} />
-          <span className="meta">{companyFollow.followers ?? 0} follower{(companyFollow.followers ?? 0) === 1 ? '' : 's'} · follow {job.company} to be notified when they post new jobs</span>
+          <span className="meta">{companyFollow.followers ?? 0} {lang === 'ar' ? 'متابع' : 'followers'} · {lang === 'ar' ? 'تابع الشركة ليصلك إشعار بوظائفها الجديدة' : 'follow to be notified of new jobs'}</span>
         </div>
       )}
       <h2>{tt.aboutRole}</h2>
@@ -179,14 +182,14 @@ export function JobDetail({ job, allJobs, skills, role, saved, applied, withdraw
       <h2>{tt.skillsHeading}</h2>
       <ul className="chips">{job.skills.map((s: string) => <li key={s} className={skills.length && !missing.includes(s) ? 'hit' : ''}>{s}{skills.length && !missing.includes(s) ? ' ✓' : ''}</li>)}</ul>
       {score === null
-        ? <p className="hint">Sign in as a job seeker and add your skills to see your match score for this role.</p>
+        ? <p className="hint">{lang === 'ar' ? 'سجّل دخولك كباحث عن عمل وأضف مهاراتك لرؤية نسبة تطابقك مع هذه الوظيفة.' : 'Sign in as a job seeker and add your skills to see your match score.'}</p>
         : missing.length > 0
-          ? <p className="hint">Gap to close: <strong>{missing.join(', ')}</strong> — you still match {score}% of this role.</p>
-          : <p className="hint">You match every listed skill for this role. 🎯</p>}
-      <p className="meta">{job.applicants} applicants so far · {job.postedDaysAgo === 0 ? 'posted today' : `posted ${job.postedDaysAgo} days ago`}</p>
+          ? <p className="hint">{lang === 'ar' ? 'المهارات الناقصة:' : 'Gap to close:'} <strong>{missing.join(', ')}</strong> — {lang === 'ar' ? `تطابقك ${score}%` : `you match ${score}%`}.</p>
+          : <p className="hint">{lang === 'ar' ? 'تطابق كل المهارات المطلوبة لهذه الوظيفة. 🎯' : 'You match every listed skill. 🎯'}</p>}
+      {job.applicants > 0 && <p className="meta">{job.applicants} {lang === 'ar' ? 'متقدم حتى الآن' : 'applicants so far'}</p>}
 
       <section className="benchmark" aria-labelledby="salary-benchmark-heading">
-        <h2 id="salary-benchmark-heading">Salary benchmark</h2>
+        <h2 id="salary-benchmark-heading">{lang === 'ar' ? 'مقارنة الراتب بالسوق' : 'Salary benchmark'}</h2>
         {benchmark.verdict === 'insufficient' ? (
           <p className="hint" role="status">
             Not enough open {job.category} roles on the board yet to benchmark this salary against a category median
@@ -212,13 +215,13 @@ export function JobDetail({ job, allJobs, skills, role, saved, applied, withdraw
       </section>
 
       <div className="apply-box">
-        <h2>Apply</h2>
+        <h2>{lang === 'ar' ? 'التقديم' : 'Apply'}</h2>
         {job.isExternal && job.applyUrl ? (
           <>
-            <p className="hint" role="status">This role is aggregated from <strong>{sourceLabel(job.source)}</strong> with attribution. Applications happen on the original listing.</p>
+            <p className="hint" role="status">{lang === 'ar' ? <>هذه الوظيفة مجمّعة من <strong>{sourceLabel(job.source)}</strong> مع ذكر المصدر، والتقديم يتم على الإعلان الأصلي.</> : <>Aggregated from <strong>{sourceLabel(job.source)}</strong>; apply on the original listing.</>}</p>
             <div className="row">
               <a className="btn solid" href={job.applyUrl} target="_blank" rel="noopener noreferrer" onClick={() => onSourceClick && onSourceClick(job)}>{tt.applyOn(sourceLabel(job.source))}</a>
-              <button className="btn ghost" onClick={onSave} aria-pressed={saved}>{saved ? '★ Saved' : '☆ Save for later'}</button>
+              <button className="btn ghost" onClick={onSave} aria-pressed={saved}>{saved ? (lang === 'ar' ? '★ محفوظة' : '★ Saved') : (lang === 'ar' ? '☆ حفظ لاحقًا' : '☆ Save for later')}</button>
             </div>
           </>
         ) : applied ? <p className="ok" role="status">✓ You already applied — track the stage, or withdraw it, from your dashboard.</p> : (
@@ -227,10 +230,10 @@ export function JobDetail({ job, allJobs, skills, role, saved, applied, withdraw
             <label htmlFor="cover">Why are you a fit? (min. 20 characters)</label>
             <textarea id="cover" rows={4} value={cover} onChange={(e) => setCover(e.target.value)} placeholder="Two or three sentences about relevant work…" aria-describedby={error ? 'cover-err' : undefined} />
             {error && <p className="err" id="cover-err" role="alert">{error}</p>}
-            {!can(role, 'apply') && <p className="hint">Applying needs a job-seeker account (RBAC). Starter seeker: seeker@hireloom.app / Seeker123! — or register your own.</p>}
+            {!can(role, 'apply') && <p className="hint">{lang === 'ar' ? 'التقديم يحتاج حساب باحث عن عمل — سجّل دخولك أو أنشئ حسابًا مجانًا.' : 'Applying needs a job-seeker account — sign in or register free.'}</p>}
             <div className="row">
               <button className="btn solid" disabled={busy} onClick={async () => { setBusy(true); setError((await onApply(cover)) || ''); setBusy(false); }}>{busy ? 'Sending…' : 'Send application'}</button>
-              <button className="btn ghost" onClick={onSave} aria-pressed={saved}>{saved ? '★ Saved' : '☆ Save for later'}</button>
+              <button className="btn ghost" onClick={onSave} aria-pressed={saved}>{saved ? (lang === 'ar' ? '★ محفوظة' : '★ Saved') : (lang === 'ar' ? '☆ حفظ لاحقًا' : '☆ Save for later')}</button>
             </div>
           </>
         )}
@@ -263,12 +266,15 @@ export function JobDetail({ job, allJobs, skills, role, saved, applied, withdraw
   );
 }
 
-export function Auth({ onLogin, onRegister, resetToken, onResetDone }: {
+export function Auth({ onLogin, onRegister, resetToken, onResetDone, lang }: {
   onLogin: (email: string, password: string) => Promise<string | null>;
   onRegister: (payload: any) => Promise<string | null>;
   resetToken?: string;
   onResetDone?: () => void;
+  lang?: string;
 }) {
+  const ar = lang === 'ar';
+  const L = (a: string, e: string) => (ar ? a : e);
   const [mode, setMode] = useState<'login' | 'register' | 'forgot' | 'reset'>(resetToken ? 'reset' : 'login');
   const [form, setForm] = useState({ name: '', email: '', password: '', role: 'seeker' as Role, company: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -331,17 +337,17 @@ export function Auth({ onLogin, onRegister, resetToken, onResetDone }: {
     setBusy(false);
   }
 
-  const heading = mode === 'login' ? 'Welcome back'
-    : mode === 'register' ? 'Create your account'
-    : mode === 'forgot' ? 'Forgot your password?' : 'Set a new password';
+  const heading = mode === 'login' ? L('مرحبًا بعودتك', 'Welcome back')
+    : mode === 'register' ? L('أنشئ حسابك', 'Create your account')
+    : mode === 'forgot' ? L('نسيت كلمة المرور؟', 'Forgot your password?') : L('عيّن كلمة مرور جديدة', 'Set a new password');
 
   return (
     <section className="page narrow">
       <h1 className="page-title">{heading}</h1>
       {(mode === 'login' || mode === 'register') && (
         <div className="tabs" role="tablist" aria-label="Authentication mode">
-          <button role="tab" aria-selected={mode === 'login'} className={mode === 'login' ? 'tab on' : 'tab'} onClick={() => setMode('login')}>Sign in</button>
-          <button role="tab" aria-selected={mode === 'register'} className={mode === 'register' ? 'tab on' : 'tab'} onClick={() => setMode('register')}>Register</button>
+          <button role="tab" aria-selected={mode === 'login'} className={mode === 'login' ? 'tab on' : 'tab'} onClick={() => setMode('login')}>{L('تسجيل الدخول', 'Sign in')}</button>
+          <button role="tab" aria-selected={mode === 'register'} className={mode === 'register' ? 'tab on' : 'tab'} onClick={() => setMode('register')}>{L('إنشاء حساب', 'Register')}</button>
         </div>
       )}
 
@@ -387,34 +393,34 @@ export function Auth({ onLogin, onRegister, resetToken, onResetDone }: {
           <form className="form" onSubmit={submit} noValidate>
             {mode === 'register' && (
               <>
-                <label htmlFor="name">Full name</label>
+                <label htmlFor="name">{L('الاسم الكامل', 'Full name')}</label>
                 <input id="name" autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} aria-describedby={errors.name ? 'e-name' : undefined} />
                 {errors.name && <p className="err" id="e-name" role="alert">{errors.name}</p>}
-                <label htmlFor="role">I am a…</label>
+                <label htmlFor="role">{L('أنا…', 'I am a…')}</label>
                 <select id="role" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as Role })}>
-                  <option value="seeker">Job seeker</option>
-                  <option value="company">Company / recruiter</option>
+                  <option value="seeker">{L('باحث عن عمل', 'Job seeker')}</option>
+                  <option value="company">{L('شركة / مسؤول توظيف', 'Company / recruiter')}</option>
                 </select>
                 {form.role === 'company' && (
                   <>
-                    <label htmlFor="company">Company name</label>
+                    <label htmlFor="company">{L('اسم الشركة', 'Company name')}</label>
                     <input id="company" value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} placeholder="e.g. Acme Studio" />
                   </>
                 )}
               </>
             )}
-            <label htmlFor="email">Email</label>
+            <label htmlFor="email">{L('البريد الإلكتروني', 'Email')}</label>
             <input id="email" type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} aria-describedby={errors.email ? 'e-email' : undefined} />
             {errors.email && <p className="err" id="e-email" role="alert">{errors.email}</p>}
-            <label htmlFor="password">Password</label>
+            <label htmlFor="password">{L('كلمة المرور', 'Password')}</label>
             <input id="password" type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} aria-describedby={errors.password ? 'e-pass' : undefined} />
             {errors.password && <p className="err" id="e-pass" role="alert">{errors.password}</p>}
             {formError && <p className="err" role="alert">{formError}</p>}
-            <button className="btn solid big" type="submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}</button>
+            <button className="btn solid big" type="submit" disabled={busy}>{busy ? L('جارٍ الانتظار…', 'Please wait…') : mode === 'login' ? L('تسجيل الدخول', 'Sign in') : L('إنشاء الحساب', 'Create account')}</button>
             {mode === 'login' && (
               <p><button type="button" className="link"
                 onClick={() => { setForgotEmail(form.email); setFormError(''); setForgotResult(''); setMode('forgot'); }}>
-                Forgot password?
+                {L('نسيت كلمة المرور؟', 'Forgot password?')}
               </button></p>
             )}
             {mode === 'register' && (
@@ -422,18 +428,6 @@ export function Auth({ onLogin, onRegister, resetToken, onResetDone }: {
             )}
           </form>
 
-          <div className="starter-box">
-            <h2>Starter accounts</h2>
-            <p>Seeded accounts for exploring each role (RBAC) — or register your own above; your account is stored on the server.</p>
-            <div className="row wrap">
-              {STARTER_ACCOUNTS.map((u) => (
-                <button key={u.email} className="btn ghost" disabled={busy}
-                  onClick={async () => { setBusy(true); const err = await onLogin(u.email, u.password); setBusy(false); if (err) setFormError(err); }}>
-                  {u.role}: {u.email} / {u.password}
-                </button>
-              ))}
-            </div>
-          </div>
         </>
       )}
     </section>
@@ -850,7 +844,7 @@ export function ApiDocs() {
         <pre>{`curl /api/health
 curl '/api/jobs?category=Engineering&remote=true'
 curl -X POST /api/auth/login -H 'content-type: application/json' \\
-  -d '{"email":"company@hireloom.app","password":"Company123!"}'
+  -d '{"email":"you@example.com","password":"<your-password>"}'
 curl -X POST /api/jobs -H 'authorization: Bearer <token>' \\
   -H 'content-type: application/json' -d '{...}'   # seeker token → 403`}</pre>
       </div>

@@ -86,6 +86,10 @@ export function normalizeType(raw) {
 }
 
 const CATEGORY_RULES = [
+  ['Legal', /(lawyer|legal|attorney|paralegal|محامي|قانون|استشارة قانونية)/i],
+  ['Healthcare', /(doctor|nurse|medical|healthcare|clinic|pharmac|طبيب|تمريض|صيدل)/i],
+  ['Education', /(teacher|tutor|education|instructor|معلم|مدرس|تعليم)/i],
+  ['Writing', /(writer|writing|translator|translation|proofread|كتابة|ترجمة|تحرير)/i],
   ['Design', /(design|ux|ui|product designer|graphic|figma|تصميم|مصمم)/i],
   ['Data', /(data|analytics|machine learning|ml engineer|ai engineer|scientist|بيانات|تحليل)/i],
   ['Product', /\b(product manager|product owner|program manager|project manager)\b/i],
@@ -97,7 +101,7 @@ const CATEGORY_RULES = [
 export function normalizeCategory(raw, title = '') {
   const text = `${raw ?? ''} ${title}`;
   for (const [category, re] of CATEGORY_RULES) if (re.test(text)) return category;
-  return 'Engineering';
+  return 'Other';
 }
 
 /** Parse a salary figure that may be annual or monthly into USD/month. */

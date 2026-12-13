@@ -53,6 +53,21 @@ export default handle(async (req, res) => {
     const sp = url.searchParams;
     const viewer = await authUserChecked(req);
     const bad = (msg) => send(res, 422, { error: msg });
+    // Direct lookup by id(s): job detail / comparison must never depend on
+    // the first board page. Visibility mirrors list rules.
+    const directIds = [...new Set([...sp.getAll('id'), ...sp.getAll('ids')]
+      .flatMap((v) => String(v).split(',')).map((v) => v.trim()).filter(Boolean))].slice(0, 20);
+    if (directIds.length) {
+      const r = await query(`${JOB_SELECT} WHERE j.id = ANY($1)`, [directIds]);
+      const visibleRows = r.rows.filter((row) => row.status === 'open'
+        || viewer?.role === 'admin' || row.owner_id === viewer?.id);
+      const byId = new Map(visibleRows.map((row) => [row.id, mapJob(row, viewer)]));
+      const found = directIds.map((id) => byId.get(id)).filter(Boolean);
+      if (sp.has('id') && !found.length) return send(res, 404, { error: 'job not found' });
+      return send(res, 200, { job: found[0] || null, jobs: found, total: found.length });
+    }
+    const listing = (sp.get('listing') || 'jobs').toLowerCase();
+    if (!['jobs', 'freelance', 'all'].includes(listing)) return bad('listing must be jobs|freelance|all');
 
     const multi = (name) => [...new Set(sp.getAll(name)
       .flatMap((v) => String(v).split(',')).map((v) => v.trim()).filter(Boolean))];
@@ -140,6 +155,14 @@ export default handle(async (req, res) => {
     }
     const sources = multi('source');
     if (sources.length) add('sources', 'j.source = ANY(?)', [sources]);
+    // Freelance service requests (Khamsat/Mostaql) live in their own
+    // section and never dominate the jobs board. Explicit source filter
+    // for those sources still works.
+    const FREELANCE = ['khamsat', 'mostaql'];
+    if (!sources.some((x) => FREELANCE.includes(x))) {
+      if (listing === 'jobs') add('listing', `COALESCE(j.source,'') <> ALL(?)`, [FREELANCE]);
+      else if (listing === 'freelance') add('listing', 'j.source = ANY(?)', [FREELANCE]);
+    }
     const company = (sp.get('company') || '').trim();
     if (company) add('companies', `c.name ILIKE '%' || ? || '%'`, [esc(company)]);
     const companyId = sp.get('companyId');
@@ -245,7 +268,8 @@ export default handle(async (req, res) => {
     const wantFacets = sp.get('facets') !== '0';
     const [totalRow, statsRow, page, facets] = await Promise.all([
       query(`SELECT COUNT(*) AS total ${FROM} ${mainWhere.sql}`, mainWhere.params),
-      query(`SELECT (SELECT COUNT(*) FROM hireloom.jobs WHERE status = 'open') AS open_jobs,
+      query(`SELECT (SELECT COUNT(*) FROM hireloom.jobs WHERE status = 'open' AND COALESCE(source,'') NOT IN ('khamsat','mostaql')) AS open_jobs,
+                    (SELECT COUNT(*) FROM hireloom.jobs WHERE status = 'open' AND source IN ('khamsat','mostaql')) AS freelance,
                     (SELECT COUNT(*) FROM hireloom.companies) AS companies,
                     (SELECT COUNT(DISTINCT source) FROM hireloom.jobs
                       WHERE status = 'open' AND source IS NOT NULL AND source <> '') AS sources`),
@@ -295,7 +319,7 @@ export default handle(async (req, res) => {
       page: Math.floor(offset / limit) + 1, pages: Math.max(1, Math.ceil(total / limit)),
       jobs,
       stats: {
-        openJobs: Number(s.open_jobs), companies: Number(s.companies),
+        openJobs: Number(s.open_jobs), freelance: Number(s.freelance || 0), companies: Number(s.companies),
         sources: Number(s.sources),
       },
       ...(facets ? { facets } : {}),

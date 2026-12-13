@@ -102,7 +102,7 @@ function validateExternalJob(j, source) {
     externalId,
     title,
     company,
-    category: String(j.category || 'Engineering').trim().slice(0, 60) || 'Engineering',
+    category: (/lawyer|legal|attorney|محامي|استشارة قانونية/i.test(`${j.title || ''} ${j.description || ''}`) ? 'Legal' : String(j.category || 'Other').trim().slice(0, 60) || 'Other'),
     location: String(j.location || 'Remote').trim().slice(0, 120) || 'Remote',
     type: TYPES.includes(j.type) ? j.type : 'Full-time',
     remote: j.remote !== false,

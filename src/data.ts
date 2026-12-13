@@ -74,14 +74,3 @@ export const CATEGORIES = ['Engineering', 'Design', 'Data', 'Product', 'Marketin
 export const LOCATIONS = ['Remote', 'Cairo', 'Dubai', 'Riyadh', 'Berlin', 'London'];
 export const TYPES = ['Full-time', 'Part-time', 'Contract', 'Internship'];
 export const ALL_SKILLS = ['React', 'TypeScript', 'Node.js', 'JavaScript', 'Python', 'PostgreSQL', 'Docker', 'Figma', 'SQL', 'Next.js', 'Vue', 'CSS', 'Git', 'Linux', 'SEO', 'Analytics'];
-
-/**
- * Seeded starter accounts (created in PostgreSQL on first boot, documented in
- * the README). They are ordinary accounts: change/remove them in production.
- * Anyone can also register a real seeker/company account.
- */
-export const STARTER_ACCOUNTS: { role: Role; email: string; password: string }[] = [
-  { role: 'admin', email: 'admin@hireloom.app', password: 'Admin123!' },
-  { role: 'company', email: 'company@hireloom.app', password: 'Company123!' },
-  { role: 'seeker', email: 'seeker@hireloom.app', password: 'Seeker123!' },
-];

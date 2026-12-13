@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     template: '%s | وظيفتك Waziftak',
   },
   description:
-    'وظيفتك | Waziftak — منصة وظائف حقيقية تُجمَع على مدار اليوم: رواتب معلنة، درجة تطابق مهارات، تنبيهات وظائف وتتبع طلبات، بالعربية والإنجليزية. تطوير: إسلام أبو حمر · Developed by Eslam Abuhamer.',
+    'وظيفتك | Waziftak — منصة وظائف حقيقية تُجمَع على مدار اليوم: درجة تطابق مهارات، تنبيهات وظائف وتتبع طلبات، بالعربية والإنجليزية. تطوير: إسلام أبو حمر · Developed by Eslam Abuhamer.',
   authors: [{ name: 'Eslam Abuhamer — إسلام أبو حمر', url: 'https://github.com/eslamabohamer' }],
   creator: 'Eslam Abuhamer',
   alternates: { canonical: '/' },
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
     siteName: 'وظيفتك | Waziftak',
     title: 'وظيفتك | Waziftak — وظيفتك الجاية تبدأ هنا',
     description:
-      'وظائف حقيقية متجددة على مدار اليوم، رواتب معلنة وتطابق مهارات وتتبع طلبات — بالعربية والإنجليزية. تطوير: إسلام أبو حمر.',
+      'وظائف حقيقية متجددة على مدار اليوم، تطابق مهارات وتتبع طلبات — بالعربية والإنجليزية. تطوير: إسلام أبو حمر.',
     locale: 'ar_EG',
     alternateLocale: ['en_US'],
     images: [{ url: '/og-image.jpg', width: 1200, height: 630, alt: 'وظيفتك | Waziftak' }],
@@ -38,7 +38,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'وظيفتك | Waziftak',
-    description: 'وظيفتك الجاية تبدأ هنا — وظائف حقيقية، رواتب معلنة، تطابق مهارات. Developed by Eslam Abuhamer.',
+    description: 'وظيفتك الجاية تبدأ هنا — وظائف حقيقية وتطابق مهارات. Developed by Eslam Abuhamer.',
     images: ['/og-image.jpg'],
   },
   robots: { index: true, follow: true },

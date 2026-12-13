@@ -13,6 +13,9 @@ import { loginHandler } from '../server/handlers/_auth-handlers.js';
 import eventsHandler from '../server/handlers/events.js';
 import jobsHandler from '../server/handlers/jobs.js';
 
+process.env.SEED_ADMIN_PASSWORD = 'TestAdmin!123';
+process.env.SEED_COMPANY_PASSWORD = 'TestCompany!123';
+process.env.SEED_SEEKER_PASSWORD = 'TestSeeker!123';
 delete process.env.DATABASE_URL;
 delete process.env.POSTGRES_URL;
 
@@ -139,7 +142,7 @@ before(async () => {
     return db.query(text, params);
   });
   await ensureDb();
-  seekerToken = (await call(loginHandler, { method: 'POST', body: { email: 'seeker@hireloom.app', password: 'Seeker123!' } })).json.token;
+  seekerToken = (await call(loginHandler, { method: 'POST', body: { email: 'seeker@hireloom.app', password: 'TestSeeker!123' } })).json.token;
 });
 
 test('events: record, list own, opt-out stops recording, delete history, auth required', async () => {

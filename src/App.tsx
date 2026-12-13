@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ALL_SKILLS, CATEGORIES, LOCATIONS, SOURCE_LABELS, STARTER_ACCOUNTS, sourceLabel, TYPES } from './data';
+import { ALL_SKILLS, CATEGORIES, LOCATIONS, SOURCE_LABELS, sourceLabel, TYPES } from './data';
 import type { Alert, AppNotification, Application, Company, Job, Role, User } from './data';
 import { Profile } from './Profile';
 import { COMPARE_MAX, STAGES, activeApplicationFor, alertMatches, can, compareJobs, compareRows, filterJobs, hasWithdrawnFrom, isWithdrawn, matchScore, missingSkills, nextStage, pruneCompare, median, recommendJobs, salaryBenchmark, salaryLabel, similarJobs, sortJobs, toggleCompare, validateApplication, validateAuth, validateJob } from './core.js';
@@ -30,7 +30,7 @@ function loadCompare(): string[] {
 }
 
 
-export default function App() {
+export default function App({ initialJobId, initialCompanyId }: { initialJobId?: string; initialCompanyId?: string } = {}) {
   const [session, setSession] = useState<Session | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [lang, setLang] = useState<Lang>('ar');
@@ -74,12 +74,16 @@ export default function App() {
   // /?reset_token=… opens the reset form. Tokens are stripped from the URL
   // immediately so they do not linger in history or get shared by accident.
   const [deepLink, setDeepLink] = useState({ verify: '', reset: '' });
-  const [view, setView] = useState<View>('jobs');
+  const [view, setView] = useState<View>(initialJobId ? 'job' : initialCompanyId ? 'company' : 'jobs');
   const [authNotice, setAuthNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
   const [resendMsg, setResendMsg] = useState('');
   const [resendBusy, setResendBusy] = useState(false);
   const deepLinkHandled = useRef(false);
-  const [selectedJob, setSelectedJob] = useState<string | null>(null);
+  const [selectedJob, setSelectedJob] = useState<string | null>(initialJobId || null);
+  const [detailJob, setDetailJob] = useState<Job | null>(null);
+  const [companyJobs, setCompanyJobs] = useState<Job[]>([]);
+  const [compareJobsData, setCompareJobsData] = useState<Job[]>([]);
+  const [listing, setListing] = useState<'jobs' | 'freelance'>('jobs');
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
   const [toast, setToast] = useState('');
   const DEFAULT_FILTERS = {
@@ -201,6 +205,7 @@ export default function App() {
   const refresh = () => loadAll(sessionRef.current?.token || null);
 
   useEffect(() => { loadAll(loadSession()?.token || null); /* first load */ }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (initialCompanyId) openCompany(initialCompanyId); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (deepLinkHandled.current || (!deepLink.verify && !deepLink.reset)) return;
@@ -228,7 +233,7 @@ export default function App() {
     const t = setTimeout(async () => {
       // All filtering/sorting/paging is server-side; one page + facets.
       const params = new URLSearchParams({
-        status: 'open', limit: String(PAGE_SIZE), offset: String((page - 1) * PAGE_SIZE),
+        status: 'open', listing, limit: String(PAGE_SIZE), offset: String((page - 1) * PAGE_SIZE),
       });
       if (filters.query.trim()) params.set('q', filters.query.trim());
       if (filters.category !== 'All') params.set('category', filters.category);
@@ -262,7 +267,7 @@ export default function App() {
     }, 300);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters, page, session?.token]);
+  }, [filters, page, listing, session?.token]);
 
   // Server page is authoritative; the local fallback only covers a failed
   // board request, filtering the already-loaded jobs client-side.
@@ -303,22 +308,47 @@ export default function App() {
     filters.minSalary, filters.maxSalary, filters.hasSalary, filters.minMatch,
   ].filter(Boolean).length;
   const pages = Math.max(1, Math.ceil(boardTotal / PAGE_SIZE));
-  const job = jobs.find((j) => j.id === selectedJob) || savedJobs.find((j) => j.id === selectedJob) || null;
+  const job = detailJob?.id === selectedJob ? detailJob : (boardJobs || []).find((j) => j.id === selectedJob) || jobs.find((j) => j.id === selectedJob) || savedJobs.find((j) => j.id === selectedJob) || companyJobs.find((j) => j.id === selectedJob) || null;
   const company = [...companies, ...directoryCompanies, ...followedCompanies]
     .find((c) => c.id === selectedCompany) || null;
   const myApplications = role === 'seeker' ? applications : [];
   const appliedIds = new Set(myApplications.filter((a) => !isWithdrawn(a)).map((a) => a.jobId));
   const withdrawnIds = new Set(myApplications.filter((a) => isWithdrawn(a) && !appliedIds.has(a.jobId)).map((a) => a.jobId));
 
-  const compareIds = pruneCompare(compare, jobs);
-  const compareSelected = compareIds.map((id) => jobs.find((j) => j.id === id)!).filter(Boolean);
+  const compareIds = [...new Set(compare)].slice(0, COMPARE_MAX);
+  const allKnownJobs = [...(boardJobs || []), ...jobs, ...savedJobs, ...companyJobs, ...compareJobsData, ...(detailJob ? [detailJob] : [])];
+  const compareSelected = compareIds.map((id) => allKnownJobs.find((j) => j.id === id)!).filter(Boolean);
   const recommendations = user ? recommendJobs(jobs, { skills, location: user.location, appliedJobIds: [...appliedIds] }, userEvents, followedCompanies.map((c) => c.id), 6) : [];
+  // Detail/compare/company jobs are fetched by id/companyId directly —
+  // never limited to the first board page.
   useEffect(() => {
-    if (jobs.length && JSON.stringify(compareIds) !== JSON.stringify(compare)) setCompare(compareIds);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [jobs]);
+    if (!selectedJob) { setDetailJob(null); return; }
+    let live = true;
+    apiFetch(`/api/jobs?id=${encodeURIComponent(selectedJob)}`, sessionRef.current?.token || null)
+      .then((d) => { if (live && d.job) setDetailJob(d.job); }).catch(() => {});
+    return () => { live = false; };
+  }, [selectedJob, session?.token]);
+  useEffect(() => {
+    if (!compare.length) { setCompareJobsData([]); return; }
+    let live = true;
+    apiFetch(`/api/jobs?ids=${compare.map(encodeURIComponent).join(',')}`, sessionRef.current?.token || null)
+      .then((d) => { if (live) setCompareJobsData(d.jobs || []); }).catch(() => {});
+    return () => { live = false; };
+  }, [compare.join(','), session?.token]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const go = (v: View) => { setView(v); window.scrollTo({ top: 0 }); };
+  const pushPath = (path: string) => { try { if (window.location.pathname !== path) window.history.pushState(null, '', path); } catch { /* ignore */ } };
+  const openJob = (id: string) => { setSelectedJob(id); pushPath(`/jobs/${encodeURIComponent(id)}`); go('job'); };
+  useEffect(() => {
+    const onPop = () => {
+      const m = window.location.pathname.match(/^\/(jobs|companies)\/(.+)$/);
+      if (m?.[1] === 'jobs') { setSelectedJob(decodeURIComponent(m[2])); setView('job'); }
+      else if (m?.[1] === 'companies') { setSelectedCompany(decodeURIComponent(m[2])); setView('company'); }
+      else setView('jobs');
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
 
   async function loadCompanyDirectory(query = companySearch, append = false) {
     setDirectoryLoading(true);
@@ -343,7 +373,12 @@ export default function App() {
         if (data.company) setDirectoryCompanies((prev) => [...prev, data.company]);
       } catch { /* job card still opens; company page needs the record */ }
     }
-    setSelectedCompany(id); go('company');
+    setSelectedCompany(id); pushPath(`/companies/${encodeURIComponent(id)}`); go('company');
+    try {
+      const data = await apiFetch(`/api/jobs?status=open&listing=all&companyId=${encodeURIComponent(id)}&limit=100&facets=0`,
+        sessionRef.current?.token || null);
+      setCompanyJobs(data.jobs || []);
+    } catch { setCompanyJobs([]); }
   }
 
   function toggleCompareJob(j: Job) {
@@ -504,7 +539,7 @@ export default function App() {
   function openNotification(n: AppNotification) {
     if (!n.read) markNotifications({ id: n.id });
     setShowNotifications(false);
-    if (n.jobId) { setSelectedJob(n.jobId); go('job'); }
+    if (n.jobId) { openJob(n.jobId); }
   }
 
   return (
@@ -519,7 +554,6 @@ export default function App() {
           <button className={view === 'jobs' || view === 'job' ? 'nav on' : 'nav'} onClick={() => go('jobs')}>{t.jobs}</button>
           <button className={view === 'companies' || view === 'company' ? 'nav on' : 'nav'} onClick={() => go('companies')}>{t.companies}</button>
           {compareIds.length > 0 && <button className="nav" onClick={goCompare} aria-label={`Compare ${compareIds.length} selected jobs side by side`}>Compare ({compareIds.length}/{COMPARE_MAX})</button>}
-          <button className={view === 'docs' ? 'nav on' : 'nav'} onClick={() => go('docs')}>{t.docs}</button>
           {user && <button className={view === 'dashboard' ? 'nav on' : 'nav'} onClick={() => go('dashboard')}>{t.dashboard} <span className="role-chip">{role}</span></button>}
         </nav>
         <div className="top-actions">
@@ -557,13 +591,9 @@ export default function App() {
         </div>
       </header>
 
-      {loadError ? (
+      {loadError && (
         <div className="live-strip error" role="alert">
           {loadError} <button className="link" onClick={refresh}>Retry</button>
-        </div>
-      ) : (
-        <div className="live-strip" role="note">
-          {t.liveStrip}
         </div>
       )}
 
@@ -661,7 +691,7 @@ export default function App() {
                   {recommendations.map(({ job: j, reasons }: any) => (
                     <div key={j.id} className="rec-wrap">
                       <JobCard job={j} companies={companies} skills={skills} saved={savedIds.includes(j.id)} applied={appliedIds.has(j.id)} withdrawn={withdrawnIds.has(j.id)}
-                        onOpen={() => { setSelectedJob(j.id); go('job'); track('view', { jobId: j.id, meta: { salaryMin: j.salaryMin, salaryMax: j.salaryMax } }); }}
+                        onOpen={() => { openJob(j.id); track('view', { jobId: j.id, meta: { salaryMin: j.salaryMin, salaryMax: j.salaryMax } }); }}
                         onSave={() => toggleSave(j.id)} compared={compareIds.includes(j.id)} onCompare={() => toggleCompareJob(j)} t={t} lang={lang} />
                       <p className="rec-reasons"><strong>{t.whyRecommended}</strong> {reasons.map((r: any) => r[lang]).join(' · ')}</p>
                       <button className="link" onClick={() => track('dismiss', { jobId: j.id })}>{t.dismiss}</button>
@@ -670,60 +700,15 @@ export default function App() {
                 </div>
               </section>
             )}
-            <section className="board home-section browse" aria-label={t.categories}>
-              <div className="browse-grid">
-                <div className="browse-card">
-                  <h2 className="section-title">{t.categories}</h2>
-                  <p className="browse-hint">{t.categoriesHint}</p>
-                  <div className="chips category-chips">
-                    {visibleCategories.map(({ value: c, count: n }) => (
-                      <button key={c} className={filters.category === c ? 'chip-btn on' : 'chip-btn'}
-                        aria-pressed={filters.category === c}
-                        aria-label={n !== undefined
-                          ? `${categoryLabel(c, lang)} · ${t.openRolesCount(fmt(n))}` : undefined}
-                        onClick={() => { updateFilters({ category: filters.category === c ? 'All' : c }); track('filter', { query: c }); }}>
-                        {categoryLabel(c, lang)}
-                        {n !== undefined && <span className="chip-count">{fmt(n)}</span>}
-                      </button>
-                    ))}
-                  </div>
-                  {categoryFacets.length > 12 && (
-                    <button type="button" className="btn ghost browse-more"
-                      aria-expanded={categoryLimit >= categoryFacets.length}
-                      onClick={() => setCategoryLimit((v) =>
-                        v >= categoryFacets.length ? 12 : v + 12)}>
-                      {categoryLimit >= categoryFacets.length ? t.showLess : t.showMore}
-                    </button>
-                  )}
-                </div>
-                <div className="browse-card">
-                  <h2 className="section-title">{t.topCompanies}</h2>
-                  <p className="browse-hint">{t.companiesHint}</p>
-                  <div className="chips category-chips">
-                    {visibleCompanies.map((c) => (
-                      <button key={c.id} className="chip-btn"
-                        aria-label={c.openRoles
-                          ? `${c.name} · ${t.openRolesCount(fmt(c.openRoles))}` : c.name}
-                        onClick={() => openCompany(c.id)}>
-                        <bdi>{c.name}</bdi>
-                        {c.openRoles ? <span className="chip-count">{fmt(c.openRoles)}</span> : null}
-                      </button>
-                    ))}
-                  </div>
-                  {sortedCompanies.length > 12 && (
-                    <button type="button" className="btn ghost browse-more"
-                      aria-expanded={companyLimit >= sortedCompanies.length}
-                      onClick={() => setCompanyLimit((v) =>
-                        v >= sortedCompanies.length ? 12 : v + 24)}>
-                      {companyLimit >= sortedCompanies.length ? t.showLess : t.showMore}
-                    </button>
-                  )}
-                </div>
-              </div>
-            </section>
             <section className="board latest-board" id="latest-jobs" aria-label="Job listings">
+              <div className="tabs listing-tabs" role="tablist" aria-label={lang === 'ar' ? 'نوع الإعلانات' : 'Listing type'}>
+                <button role="tab" aria-selected={listing === 'jobs'} className={listing === 'jobs' ? 'tab on' : 'tab'}
+                  onClick={() => { setListing('jobs'); setPage(1); }}>{lang === 'ar' ? 'الوظائف' : 'Jobs'}</button>
+                <button role="tab" aria-selected={listing === 'freelance'} className={listing === 'freelance' ? 'tab on' : 'tab'}
+                  onClick={() => { setListing('freelance'); setPage(1); }}>{lang === 'ar' ? 'فريلانس — طلبات خدمات' : 'Freelance requests'}</button>
+              </div>
               <div className="section-head"><div>
-                <h2 className="section-title">{t.latest}</h2>
+                <h2 className="section-title">{listing === 'freelance' ? (lang === 'ar' ? 'طلبات فريلانس من خمسات ومستقل' : 'Freelance requests') : t.latest}</h2>
                 <p className="section-sub">{lang === 'ar'
                   ? 'فلتر بالمكان والدولة والمدينة والتصنيف والمهارات والراتب والمصدر — كل الفلاتر خادمية وبأعدادها.'
                   : 'Filter by place, country, city, category, skills, salary and source — all server-side with counts.'}</p>
@@ -999,14 +984,14 @@ export default function App() {
               <p className="count">{role === 'seeker' ? (lang === 'ar' ? 'درجات التطابق تستخدم مهارات ملفك · ' : 'Match scores use your profile skills · ') : ''}{lang === 'ar' ? `اضغط «⇄ مقارنة» على ${COMPARE_MAX} وظائف كحد أقصى لعرضها جنبًا إلى جنب` : `tap “⇄ Compare” on up to ${COMPARE_MAX} jobs to see them side by side`}</p>
               {compareSelected.length > 0 && (
                 <CompareSection selected={compareSelected} skills={role === 'seeker' ? skills : []} signedInSeeker={role === 'seeker'}
-                  onRemove={toggleCompareJob} onClear={() => { setCompare([]); setToast('Comparison cleared.'); }}
-                  onOpen={(id: string) => { setSelectedJob(id); go('job'); }} />
+                  onRemove={toggleCompareJob} lang={lang} onClear={() => { setCompare([]); setToast('Comparison cleared.'); }}
+                  onOpen={openJob} />
               )}
               {!loading && !boardLoading && visible.length === 0 && <div className="empty"><h2>{t.noJobs}</h2><p>{t.noJobsHint}</p></div>}
               <div className="grid">
                 {visible.map((j) => (
                   <JobCard key={j.id} job={j} companies={companies} skills={skills} saved={savedIds.includes(j.id)} applied={appliedIds.has(j.id)} withdrawn={withdrawnIds.has(j.id)}
-                    onOpen={() => { setSelectedJob(j.id); go('job'); track('view', { jobId: j.id, meta: { salaryMin: j.salaryMin, salaryMax: j.salaryMax } }); }} onSave={() => toggleSave(j.id)}
+                    onOpen={() => { openJob(j.id); track('view', { jobId: j.id, meta: { salaryMin: j.salaryMin, salaryMax: j.salaryMax } }); }} onSave={() => toggleSave(j.id)}
                     compared={compareIds.includes(j.id)} onCompare={() => toggleCompareJob(j)} t={t} lang={lang} />
                 ))}
               </div>
@@ -1029,6 +1014,57 @@ export default function App() {
                 </nav>
               )}
             </section>
+            <section className="board home-section browse" aria-label={t.categories}>
+              <div className="browse-grid">
+                <div className="browse-card">
+                  <h2 className="section-title">{t.categories}</h2>
+                  <p className="browse-hint">{t.categoriesHint}</p>
+                  <div className="chips category-chips">
+                    {visibleCategories.map(({ value: c, count: n }) => (
+                      <button key={c} className={filters.category === c ? 'chip-btn on' : 'chip-btn'}
+                        aria-pressed={filters.category === c}
+                        aria-label={n !== undefined
+                          ? `${categoryLabel(c, lang)} · ${t.openRolesCount(fmt(n))}` : undefined}
+                        onClick={() => { updateFilters({ category: filters.category === c ? 'All' : c }); track('filter', { query: c }); }}>
+                        {categoryLabel(c, lang)}
+                        {n !== undefined && <span className="chip-count">{fmt(n)}</span>}
+                      </button>
+                    ))}
+                  </div>
+                  {categoryFacets.length > 12 && (
+                    <button type="button" className="btn ghost browse-more"
+                      aria-expanded={categoryLimit >= categoryFacets.length}
+                      onClick={() => setCategoryLimit((v) =>
+                        v >= categoryFacets.length ? 12 : v + 12)}>
+                      {categoryLimit >= categoryFacets.length ? t.showLess : t.showMore}
+                    </button>
+                  )}
+                </div>
+                <div className="browse-card">
+                  <h2 className="section-title">{t.topCompanies}</h2>
+                  <p className="browse-hint">{t.companiesHint}</p>
+                  <div className="chips category-chips">
+                    {visibleCompanies.map((c) => (
+                      <button key={c.id} className="chip-btn"
+                        aria-label={c.openRoles
+                          ? `${c.name} · ${t.openRolesCount(fmt(c.openRoles))}` : c.name}
+                        onClick={() => openCompany(c.id)}>
+                        <bdi>{c.name}</bdi>
+                        {c.openRoles ? <span className="chip-count">{fmt(c.openRoles)}</span> : null}
+                      </button>
+                    ))}
+                  </div>
+                  {sortedCompanies.length > 12 && (
+                    <button type="button" className="btn ghost browse-more"
+                      aria-expanded={companyLimit >= sortedCompanies.length}
+                      onClick={() => setCompanyLimit((v) =>
+                        v >= sortedCompanies.length ? 12 : v + 24)}>
+                      {companyLimit >= sortedCompanies.length ? t.showLess : t.showMore}
+                    </button>
+                  )}
+                </div>
+              </div>
+            </section>
           </>
         )}
 
@@ -1036,8 +1072,8 @@ export default function App() {
           <JobDetail key={job.id} job={job} allJobs={jobs} skills={skills} role={role} saved={savedIds.includes(job.id)} applied={appliedIds.has(job.id)} withdrawn={withdrawnIds.has(job.id)}
             savedIds={savedIds} appliedIds={appliedIds} withdrawnIds={withdrawnIds} companies={companies}
             compareIds={compareIds} onToggleCompare={toggleCompareJob} onViewCompare={goCompare}
-            onOpenJob={(id: string) => { setSelectedJob(id); go('job'); }} onToggleSave={toggleSave}
-            onBack={() => go('jobs')} onSave={() => toggleSave(job.id)} onApply={(cover: string) => apply(job.id, cover)}
+            onOpenJob={openJob} onToggleSave={toggleSave}
+            onBack={() => { pushPath('/'); go('jobs'); }} onSave={() => toggleSave(job.id)} onApply={(cover: string) => apply(job.id, cover)}
             companyFollow={[...companies, ...directoryCompanies, ...followedCompanies].find((c) => c.id === job.companyId) || null} user={user} onToggleFollow={toggleFollow} t={t} lang={lang} onSourceClick={(j: any) => track('source_click', { jobId: j.id, meta: { source: j.source } })}
             onCompany={() => { if (job.companyId) openCompany(job.companyId); }} />
         )}
@@ -1098,7 +1134,7 @@ export default function App() {
 
         {view === 'company' && company && (
           <section className="page">
-            <button className="btn ghost" onClick={() => go('companies')}>{t.allCompanies}</button>
+            <button className="btn ghost" onClick={() => { pushPath('/'); go('companies'); }}>{t.allCompanies}</button>
             <div className="company-hero">
               <span className="avatar big" style={{ background: company.hue }} aria-hidden="true">{company.name[0]}</span>
               <div><h1 className="page-title"><bdi>{company.name}</bdi></h1>
@@ -1118,9 +1154,9 @@ export default function App() {
             <ul className="chips">{company.perks.map((p) => <li key={p}>{p}</li>)}</ul>
             <h2>{t.openRolesAt(company.name)}</h2>
             <div className="grid">
-              {jobs.filter((j) => j.companyId === company.id && j.status === 'open').map((j) => (
+              {companyJobs.filter((j) => j.status === 'open').map((j) => (
                 <JobCard key={j.id} job={j} companies={companies} skills={skills} saved={savedIds.includes(j.id)} applied={appliedIds.has(j.id)} withdrawn={withdrawnIds.has(j.id)}
-                  onOpen={() => { setSelectedJob(j.id); go('job'); }} onSave={() => toggleSave(j.id)}
+                  onOpen={() => { openJob(j.id); }} onSave={() => toggleSave(j.id)}
                   compared={compareIds.includes(j.id)} onCompare={() => toggleCompareJob(j)} t={t} lang={lang} />
               ))}
             </div>
@@ -1128,7 +1164,7 @@ export default function App() {
         )}
 
         {view === 'auth' && (
-          <Auth
+          <Auth lang={lang}
             resetToken={deepLink.reset}
             onResetDone={() => setDeepLink((d) => ({ ...d, reset: '' }))}
             onLogin={(email: string, password: string) => authRequest('/api/auth/login', { email, password })}
@@ -1141,7 +1177,7 @@ export default function App() {
             followedCompanies={followedCompanies} onToggleFollow={toggleFollow}
             onOpenCompany={(id: string) => openCompany(id)}
             actions={dashboardActions} setToast={setToast}
-            onOpenJob={(id: string) => { setSelectedJob(id); go('job'); }} toggleSave={toggleSave}
+            onOpenJob={openJob} toggleSave={toggleSave}
             compareIds={compareIds} onToggleCompare={toggleCompareJob}
             tracking={{ enabled: trackingEnabled, eventsCount: userEvents.length,
               onToggle: async (enabled: boolean) => { try { const d = await apiFetch('/api/events', token(), { method: 'PATCH', body: { trackingEnabled: enabled } }); setTrackingEnabled(d.trackingEnabled); setToast(enabled ? 'Tracking resumed.' : 'Tracking paused — no new activity will be recorded.'); } catch (e: any) { setToast(e.message); } },
@@ -1157,13 +1193,12 @@ export default function App() {
       <section className="about-platform" aria-labelledby="about-platform-heading">
         <h2 id="about-platform-heading">{t.aboutTitle}</h2>
         <p>{t.aboutBody}</p>
-        <p className="developer-credit"><span lang="ar">تطوير: إسلام أبو حمر</span> · <span lang="en">Developed by Eslam Abuhamer</span> · <a href="https://github.com/eslamabohamer" target="_blank" rel="noreferrer">github.com/eslamabohamer</a></p>
       </section>
 
       <footer>
         <p><strong>وظيفتك | Waziftak</strong> — {t.footerTagline}</p>
         <p className="developer-credit"><span lang="ar">تطوير: إسلام أبو حمر</span> · <span lang="en">Developed by Eslam Abuhamer</span> · <a href="https://github.com/eslamabohamer" target="_blank" rel="noreferrer">github.com/eslamabohamer</a></p>
-        <p>{t.footerStored} <button className="link" onClick={() => go('docs')}>{t.apiDocsLink}</button></p>
+        <p>{t.footerStored}</p>
       </footer>
       {toast && <div className="toast" role="status" aria-live="polite">{toast}</div>}
     </div>

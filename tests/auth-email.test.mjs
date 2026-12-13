@@ -17,6 +17,9 @@ import {
   resetPasswordHandler as resetHandler, verifyEmailHandler as verifyHandler,
 } from '../server/handlers/_auth-handlers.js';
 
+process.env.SEED_ADMIN_PASSWORD = 'TestAdmin!123';
+process.env.SEED_COMPANY_PASSWORD = 'TestCompany!123';
+process.env.SEED_SEEKER_PASSWORD = 'TestSeeker!123';
 delete process.env.DATABASE_URL;
 delete process.env.POSTGRES_URL;
 delete process.env.RESEND_API_KEY;
@@ -74,7 +77,7 @@ test('seeded/starter users are verified and can still sign in; health reports no
   assert.equal(health.status, 200);
   assert.equal(health.json.mailProviderConfigured, false);
   assert.equal(mailProviderConfigured(), false);
-  const r = await login('seeker@hireloom.app', 'Seeker123!');
+  const r = await login('seeker@hireloom.app', 'TestSeeker!123');
   assert.equal(r.status, 200);
   assert.equal(r.json.user.emailVerified, true);
   const rows = await query(

@@ -16,6 +16,9 @@ import companiesHandler from '../server/handlers/companies.js';
 import adminHandler from '../server/handlers/admin.js';
 import notificationsHandler from '../server/handlers/notifications.js';
 
+process.env.SEED_ADMIN_PASSWORD = 'TestAdmin!123';
+process.env.SEED_COMPANY_PASSWORD = 'TestCompany!123';
+process.env.SEED_SEEKER_PASSWORD = 'TestSeeker!123';
 delete process.env.DATABASE_URL;
 delete process.env.POSTGRES_URL;
 
@@ -39,9 +42,9 @@ const login = async (email, password) => {
   return tokenCache.get(key);
 };
 const STARTER = {
-  admin: ['admin@hireloom.app', 'Admin123!'],
-  company: ['company@hireloom.app', 'Company123!'],
-  seeker: ['seeker@hireloom.app', 'Seeker123!'],
+  admin: ['admin@hireloom.app', 'TestAdmin!123'],
+  company: ['company@hireloom.app', 'TestCompany!123'],
+  seeker: ['seeker@hireloom.app', 'TestSeeker!123'],
 };
 
 let injectedQuery = null;
@@ -383,7 +386,7 @@ test('login rate limiting: repeated failures return 429', async () => {
 test('auth dispatcher: /api/auth/[action] routes by URL and 404s unknown actions', async () => {
   const okLogin = await call(authDispatchHandler, {
     method: 'POST', url: '/api/auth/login',
-    body: { email: 'seeker@hireloom.app', password: 'Seeker123!' },
+    body: { email: 'seeker@hireloom.app', password: 'TestSeeker!123' },
   });
   assert.equal(okLogin.status, 200);
   assert.ok(okLogin.json.token);

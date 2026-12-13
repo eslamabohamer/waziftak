@@ -1,11 +1,13 @@
-// Starter content seeded once into PostgreSQL (schema `hireloom`) on first
+// Starter content seeded once. Starter accounts are LOCKED by default
+// (random unguessable password hashes); see seed() in _lib.js. No usable
+// credential is ever committed to this repository. into PostgreSQL (schema `hireloom`) on first
 // request. It is real, editable product content: admins/companies can edit,
 // close or delete every row, and registered users' data lives alongside it.
 
 export const STARTER_ACCOUNTS = [
-  { id: 'u-admin', name: 'Waziftak Admin', email: 'admin@hireloom.app', password: 'Admin123!', role: 'admin', companyId: null, skills: [] },
-  { id: 'u-company', name: 'Sara Nasser', email: 'company@hireloom.app', password: 'Company123!', role: 'company', companyId: 'northwind', skills: [] },
-  { id: 'u-seeker', name: 'Omar Adel', email: 'seeker@hireloom.app', password: 'Seeker123!', role: 'seeker', companyId: null, skills: ['React', 'TypeScript', 'Node.js', 'JavaScript', 'CSS', 'Git'] },
+  { id: 'u-admin', name: 'Waziftak Admin', email: 'admin@hireloom.app', role: 'admin', companyId: null, skills: [] },
+  { id: 'u-company', name: 'Sara Nasser', email: 'company@hireloom.app', role: 'company', companyId: 'northwind', skills: [] },
+  { id: 'u-seeker', name: 'Omar Adel', email: 'seeker@hireloom.app', role: 'seeker', companyId: null, skills: ['React', 'TypeScript', 'Node.js', 'JavaScript', 'CSS', 'Git'] },
 ];
 
 export const SEED_COMPANIES = [

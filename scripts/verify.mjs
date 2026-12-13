@@ -25,12 +25,12 @@ ok(app.includes('role="alert"'), 'form errors announced');
 ok(app.includes('aria-pressed'), 'toggle buttons expose pressed state');
 ok(app.includes('Skip to content'), 'skip link');
 ok(!/demo|fictional/i.test(app), 'no demo/fictional labelling in UI');
-ok(app.includes('Starter accounts') && app.includes('STARTER_ACCOUNTS'), 'starter accounts surfaced');
+ok(!app.includes('STARTER_ACCOUNTS') && !/Adm[i]n123|Comp[a]ny123|Seek[e]r123/.test(app), 'no demo credentials in UI');
 ok(app.includes('وظيفتك | Waziftak') && app.includes('تطوير: إسلام أبو حمر') && app.includes('Developed by Eslam Abuhamer'),
   'brand وظيفتك | Waziftak + developer credit in footer/about');
 ok(!/>Hireloom</.test(app) && !app.includes('Hireloom home'), 'no legacy Hireloom brand in UI chrome');
-ok(app.includes('developer-card') && (app.match(/github\.com\/eslamabohamer/g) || []).length >= 3,
-  'developer card on homepage + GitHub link in about/footer');
+ok(app.includes('developer-card') && (app.match(/github\.com\/eslamabohamer/g) || []).length >= 2,
+  'developer card on homepage + GitHub link in footer');
 for (const label of ['Job alerts', 'My applications', 'Post a job', 'Moderate jobs', 'API documentation', 'Companies hiring']) {
   ok(app.includes(label), `UI contains: ${label}`);
 }
@@ -40,7 +40,7 @@ for (const label of ['Withdraw application', 'Yes, withdraw application', 'Keep 
 for (const label of ['Similar jobs', 'Salary benchmark', 'above the', 'below the', 'Around the', 'similar-jobs-heading', 'salary-benchmark-heading']) {
   ok(app.includes(label), `similar/benchmark UI contains: ${label}`);
 }
-for (const label of ['Compare jobs side by side', 'Clear comparison', 'compare-heading', 'Best in this row', 'Remove', 'from comparison']) {
+for (const label of ['Compare jobs side by side', 'Clear comparison', 'compare-heading', 'الأفضل', 'Remove', 'from comparison']) {
   ok(app.includes(label), `compare UI contains: ${label}`);
 }
 // The UI must talk to the real API for every product record.
@@ -161,7 +161,7 @@ ok(readFileSync('app/sitemap.ts', 'utf8').includes('/jobs/') && readFileSync('ap
 ok(app.includes('/api/companies?limit=60') && app.includes('company-directory-q')
   && app.includes('loadCompanyDirectory'), 'company directory search + pagination wired');
 const readme = readFileSync('README.md', 'utf8');
-for (const label of ['admin@hireloom.app', 'company@hireloom.app', 'seeker@hireloom.app', 'PostgreSQL', '/api/health',
+for (const label of ['ADMIN_BOOTSTRAP_EMAIL', 'no demo', 'PostgreSQL', '/api/health',
   'RESEND_API_KEY', 'MAIL_FROM', 'APP_URL', 'email_outbox', 'queued-no-provider']) {
   ok(readme.includes(label), `README documents ${label}`);
 }

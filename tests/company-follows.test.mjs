@@ -11,6 +11,9 @@ import companiesHandler from '../server/handlers/companies.js';
 import jobsHandler from '../server/handlers/jobs.js';
 import notificationsHandler from '../server/handlers/notifications.js';
 
+process.env.SEED_ADMIN_PASSWORD = 'TestAdmin!123';
+process.env.SEED_COMPANY_PASSWORD = 'TestCompany!123';
+process.env.SEED_SEEKER_PASSWORD = 'TestSeeker!123';
 delete process.env.DATABASE_URL;
 delete process.env.POSTGRES_URL;
 
@@ -41,9 +44,9 @@ before(async () => {
     return db.query(text, params);
   });
   await ensureDb();
-  seeker = await login('seeker@hireloom.app', 'Seeker123!');
-  company = await login('company@hireloom.app', 'Company123!'); // Northwind Labs
-  admin = await login('admin@hireloom.app', 'Admin123!');
+  seeker = await login('seeker@hireloom.app', 'TestSeeker!123');
+  company = await login('company@hireloom.app', 'TestCompany!123'); // Northwind Labs
+  admin = await login('admin@hireloom.app', 'TestAdmin!123');
   const reg = await call(registerHandler, {
     method: 'POST',
     body: { name: 'Out Sider', email: 'outsider@example.com', password: 'secret1', role: 'seeker', skills: [] },

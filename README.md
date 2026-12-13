@@ -29,19 +29,19 @@ alerts — lives in **PostgreSQL** (schema `hireloom`) behind the Next.js Route 
 and the compare selection in `localStorage`; everything else is server-side
 and follows the user across devices and browsers.
 
-## Starter accounts (seeded in PostgreSQL, one-click on the sign-in page)
+## Accounts & admin provisioning (no demo credentials)
 
-| Role    | Email                  | Password      | Can do |
-|---------|------------------------|---------------|--------|
-| Admin   | `admin@hireloom.app`   | `Admin123!`   | Stats, moderate/approve/feature/remove jobs, view users, post jobs |
-| Company | `company@hireloom.app` | `Company123!` | Post/edit/close/delete own jobs, review applicants, advance stages |
-| Seeker  | `seeker@hireloom.app`  | `Seeker123!`  | Save jobs, apply, track stages, withdraw/re-apply, job alerts, follow companies, edit skills |
+There are **no starter/demo passwords** and no one-click sign-in buttons.
+Seeded starter rows are locked with random unguessable password hashes.
+Anyone can register a real seeker or company account.
 
-These are ordinary seeded accounts with starter content (6 companies,
-13 jobs, applications) so the board is useful on first boot; every row is
-editable/deletable through the product. **Anyone can register** a real
-seeker or company account — registration is open. Change or remove the
-starter accounts before using this for a real client.
+The operator provisions the admin account through deployment environment
+variables (never committed): set `ADMIN_BOOTSTRAP_EMAIL` and
+`ADMIN_BOOTSTRAP_PASSWORD` (12+ characters) in Vercel, redeploy, then sign
+in and change the password from the profile page. Rotating the env password
+and redeploying re-provisions it and revokes old sessions. For local tests
+only, `SEED_ADMIN_PASSWORD` / `SEED_COMPANY_PASSWORD` /
+`SEED_SEEKER_PASSWORD` seed known test passwords into a throwaway database.
 
 ## Features
 
@@ -302,7 +302,7 @@ npm test                    # unit + API integration tests, then static verifica
 curl /api/health
 curl '/api/jobs?category=Engineering&remote=true'
 curl -X POST /api/auth/login -H 'content-type: application/json' \
-  -d '{"email":"company@hireloom.app","password":"Company123!"}'
+  -d '{"email":"you@example.com","password":"<your-password>"}'
 # → { token, user: { role: "company", ... } }
 curl -X POST /api/jobs -H 'authorization: Bearer <token>' \
   -H 'content-type: application/json' -d '{...}'   # seeker token → 403, guest → 401

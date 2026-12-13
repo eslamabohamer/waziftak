@@ -112,8 +112,8 @@ export function salaryLabel(j, lang = 'en') {
   if (!Number.isFinite(min) || min <= 0) {
     return lang === 'ar' ? 'الراتب غير معلن' : 'Salary not published';
   }
-  if (!Number.isFinite(max) || max <= min) return `$${min.toLocaleString()}/mo`;
-  return `$${min.toLocaleString()}–$${max.toLocaleString()}/mo`;
+  if (!Number.isFinite(max) || max <= min) return `$${min.toLocaleString('en-US')}/mo`;
+  return `$${min.toLocaleString('en-US')}–$${max.toLocaleString('en-US')}/mo`;
 }
 
 /** Midpoint of a job's published salary band, or null when the band is unusable. */
@@ -298,7 +298,7 @@ export function compareJobs(jobs = [], skills = []) {
  */
 export function compareRows(jobs = [], skills = []) {
   const entries = compareJobs(jobs, skills);
-  const money = (v) => `$${Math.round(v).toLocaleString()}/mo`;
+  const money = (v) => `$${Math.round(v).toLocaleString('en-US')}/mo`;
   const cell = (e, text, best = false, bestLabel = null) => ({ jobId: e.job.id, text, best, bestLabel: best ? bestLabel : null });
   return [
     { key: 'company', label: 'Company', cells: entries.map((e) => cell(e, e.job.company || '—')) },

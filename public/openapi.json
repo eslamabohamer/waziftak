@@ -3,7 +3,7 @@
   "info": {
     "title": "وظيفتك | Waziftak API",
     "version": "2.0.0",
-    "description": "وظيفتك | Waziftak — bilingual job platform API (Developed by Eslam Abuhamer · تطوير: إسلام أبو حمر). PostgreSQL-backed job board API. Auth is a signed HS256 JWT (scrypt-hashed passwords); RBAC (seeker/company/admin) is enforced server-side: guests get 401, wrong roles 403. Starter accounts: admin@hireloom.app/Admin123!, company@hireloom.app/Company123!, seeker@hireloom.app/Seeker123!."
+    "description": "وظيفتك | Waziftak — bilingual job platform API (Developed by Eslam Abuhamer · تطوير: إسلام أبو حمر). PostgreSQL-backed job board API. Auth is a signed HS256 JWT (scrypt-hashed passwords); RBAC (seeker/company/admin) is enforced server-side: guests get 401, wrong roles 403. No demo/starter credentials exist: register your own account; admins are provisioned by the operator via environment."
   },
   "servers": [
     {

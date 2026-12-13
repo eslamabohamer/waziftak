@@ -34,6 +34,8 @@ test('normalize: html stripped, type/category mapped, annual salary to monthly',
   assert.equal(normalizeType('part_time'), 'Part-time');
   assert.equal(normalizeType('freelance'), 'Contract');
   assert.equal(normalizeCategory('', 'Senior UX Designer'), 'Design');
+  assert.equal(normalizeCategory('', 'استشارة محامي'), 'Legal');
+  assert.equal(normalizeCategory('', 'خدمة عامة'), 'Other');
   assert.equal(toMonthly(120000), 10000);
   assert.equal(toMonthly(5000), 5000);
   assert.deepEqual(parseSalaryText('$60k-$90k'), { salaryMin: 5000, salaryMax: 7500 });

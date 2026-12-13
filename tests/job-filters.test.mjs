@@ -11,6 +11,9 @@ import { __setDbForTests, ensureDb, query } from '../server/handlers/_lib.js';
 import jobsHandler from '../server/handlers/jobs.js';
 import { loginHandler } from '../server/handlers/_auth-handlers.js';
 
+process.env.SEED_ADMIN_PASSWORD = 'TestAdmin!123';
+process.env.SEED_COMPANY_PASSWORD = 'TestCompany!123';
+process.env.SEED_SEEKER_PASSWORD = 'TestSeeker!123';
 delete process.env.DATABASE_URL;
 delete process.env.POSTGRES_URL;
 
@@ -83,7 +86,7 @@ test('stats: unfiltered platform totals for the hero, whatever the filters/page'
   const r = await get('status=open&limit=5');
   // 15 open jobs (12 seeded + 3 inserted; the pending seed excluded),
   // 6 seeded companies, 3 distinct sources among open jobs.
-  assert.deepEqual(r.json.stats, { openJobs: 15, companies: 6, sources: 3 });
+  assert.deepEqual(r.json.stats, { openJobs: 15, freelance: 0, companies: 6, sources: 3 });
   const filtered = await get('q=kubernetes&category=Engineering&limit=1');
   assert.equal(filtered.json.total, 1);
   assert.deepEqual(filtered.json.stats, r.json.stats); // filters never shrink hero counts
@@ -210,7 +213,7 @@ test('sort newest / salary_desc (nulls last) / match by skills param and by prof
   const match = await get('sort=match&skills=Go,Kubernetes&limit=100');
   assert.equal(match.json.jobs[0].id, 'x1');
   const login = await call(loginHandler, {
-    method: 'POST', body: { email: 'seeker@hireloom.app', password: 'Seeker123!' },
+    method: 'POST', body: { email: 'seeker@hireloom.app', password: 'TestSeeker!123' },
   });
   const profileMatch = await get('sort=match&limit=100', login.json.token);
   assert.equal(profileMatch.json.jobs[0].id, 'j1'); // 4 of the seeker's skills
@@ -259,12 +262,12 @@ test('owner identity is private: guests/seekers see no ownerId/ownerEmail, owner
     assert.ok(!('ownerId' in j) && !('ownerEmail' in j), `leaked owner on ${j.id}`);
   }
   const seeker = await call(loginHandler, {
-    method: 'POST', body: { email: 'seeker@hireloom.app', password: 'Seeker123!' },
+    method: 'POST', body: { email: 'seeker@hireloom.app', password: 'TestSeeker!123' },
   });
   const asSeeker = await get('limit=100&facets=0', seeker.json.token);
   assert.ok(asSeeker.json.jobs.every((j) => !('ownerEmail' in j)));
   const company = await call(loginHandler, {
-    method: 'POST', body: { email: 'company@hireloom.app', password: 'Company123!' },
+    method: 'POST', body: { email: 'company@hireloom.app', password: 'TestCompany!123' },
   });
   const asCompany = await get('limit=100&facets=0', company.json.token);
   const own = asCompany.json.jobs.filter((j) => 'ownerId' in j);
@@ -272,7 +275,7 @@ test('owner identity is private: guests/seekers see no ownerId/ownerEmail, owner
   assert.ok(own.every((j) => j.ownerEmail === 'company@hireloom.app'));
   assert.ok(asCompany.json.jobs.some((j) => !('ownerEmail' in j)), 'but not on other companies jobs');
   const admin = await call(loginHandler, {
-    method: 'POST', body: { email: 'admin@hireloom.app', password: 'Admin123!' },
+    method: 'POST', body: { email: 'admin@hireloom.app', password: 'TestAdmin!123' },
   });
   const asAdmin = await get('limit=100&facets=0', admin.json.token);
   assert.ok(asAdmin.json.jobs.every((j) => 'ownerId' in j && 'ownerEmail' in j));
@@ -316,4 +319,13 @@ test('hierarchical place + subcategory filters and facets', async () => {
   assert.ok(all.json.facets.cities.find((x) => x.value === 'Cairo').count >= 1);
   const bad = await get('region=mars');
   assert.equal(bad.status, 422);
+});
+
+test('direct id lookup and freelance listing separation', async () => {
+  const one = await get('id=j12');
+  assert.equal(one.status, 200); assert.equal(one.json.job.id, 'j12');
+  const many = await get('ids=j12,j11');
+  assert.deepEqual(many.json.jobs.map((j) => j.id), ['j12', 'j11']);
+  assert.equal((await get('listing=freelance')).json.total, 0);
+  assert.equal((await get('listing=bogus')).status, 422);
 });
